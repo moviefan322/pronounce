@@ -1,0 +1,12 @@
+{
+  "name": "pronunciation-lab",
+  "private": true,
+  "type": "module",
+  "description": "Pronunciation practice: record yourself and compare with your teacher. Static site; npm is only needed for the test scripts.",
+  "scripts": {
+    "eval": "node tools/eval.mjs"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  }
+}

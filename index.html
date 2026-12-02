@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pronunciation Lab</title>
+  <meta name="description" content="Practice tricky English vowel sounds: listen to your teacher, record yourself, and see how close you are.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='15' font-weight='700' fill='white' text-anchor='middle'%3E%C3%A6%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Turn on cross-origin isolation (multi-core word checking) via sw.js, then reload once.
+    (function () {
+      if (window.crossOriginIsolated || !window.isSecureContext || !('serviceWorker' in navigator)) return;
+      if (navigator.serviceWorker.controller) return;   // already tried: this browser can't, carry on
+      navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }).then(function () {
+        try { if (sessionStorage.getItem('pl-coi')) return; sessionStorage.setItem('pl-coi', '1'); } catch (e) { return; }
+        location.reload();
+      }).catch(function () {});
+    })();
+  </script>
+</head>
+<body>
+  <header class="top">
+    <a href="#/" class="brand"><span class="logo">/æ/</span><span>Pronunciation Lab</span></a>
+    <span id="model-chip" class="chip" hidden></span>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <footer class="foot">American English · Recordings never leave your device. · <a href="#/teacher">Teacher studio</a></footer>
+  <script type="module" src="js/app.js"></script>
+  <noscript>This site needs JavaScript to record and compare your voice.</noscript>
+</body>
+</html>
