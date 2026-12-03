@@ -1,4 +1,4 @@
-import { SITE, LESSONS, SOUNDS, VOWELS, DIPHTHONGS, CONSONANTS, lessonById, lessonsForSound } from './content.js';
+import { SITE, LESSONS, SOUNDS, VOWELS, DIPHTHONGS, CONSONANTS, ALIASES, lessonById, lessonsForSound } from './content.js';
 import { LessonEngine } from './engine.js';
 import { SR, resample } from './dsp.js';
 import { decodeWav } from './wav.js';
@@ -30,7 +30,7 @@ const lessons = new Map();
 function lessonData(lesson) {
   let d = lessons.get(lesson.id);
   if (d) return d;
-  d = { refs: {}, engine: new LessonEngine(lesson), mine: false };
+  d = { refs: {}, engine: new LessonEngine(lesson), mine: false, computer: 0 };
   d.ready = (async () => {
     const items = [...lesson.words, ...lesson.sentences];
     const got = await Promise.all(items.map((it) => loadReference(it.id).then((r) => [it.id, r], (err) => { console.warn(err); return [it.id, null]; })));
@@ -38,6 +38,7 @@ function lessonData(lesson) {
       if (!r) continue;
       d.refs[id] = r;
       if (r.mine) d.mine = true;
+      if (r.computer) d.computer++;
       try { d.engine.setTeacherAudio(id, r.x16); } catch (err) { console.warn(err); }
     }
     d.engine.prepare();
@@ -45,7 +46,6 @@ function lessonData(lesson) {
   })();
   d.checker = d.ready
     .then(() => loadAsr())
-    .then(async (asr) => { if (asr) await d.engine.calibrate(asr); return asr; })
     .catch((err) => { console.warn('Word checker setup failed:', err); return null; });
   lessons.set(lesson.id, d);
   return d;
@@ -60,7 +60,8 @@ function route() {
   leave = [];
   app.replaceChildren();
   const [page, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  if (page === 'lesson' && lessonById(arg)) renderLesson(lessonById(arg));
+  const [lessonId, itemId] = ALIASES[arg] || [arg];
+  if (page === 'lesson' && lessonById(lessonId)) renderLesson(lessonById(lessonId), itemId);
   else if (page === 'teacher') renderTeacher(app, { mic, forgetLessons: () => lessons.clear(), onLeave: (f) => leave.push(f) });
   else renderHome();
   window.scrollTo(0, 0);
@@ -95,11 +96,15 @@ function renderHome() {
       h('p', null, 'Listen to your teacher, record yourself, and see how close you are. Speak at your own pace: your timing is lined up with your teacher\'s automatically.')),
     h('section', null,
       h('h2', null, 'Practice'),
-      h('div', { class: 'lesson-grid' }, LESSONS.map((l) =>
-        h('a', { class: 'lesson-card', href: `#/lesson/${l.id}` },
-          h('div', { class: 'lc-words' }, l.words[0].text, h('span', { class: 'vs' }, 'vs'), l.words[1].text),
-          h('div', { class: 'lc-ipa' }, `/${l.sounds[0]}/ vs /${l.sounds[1]}/`),
-          h('div', { class: 'lc-hint' }, l.hint))))),
+      [['vowel', 'Vowels'], ['consonant', 'Consonants']].map(([group, label]) => [
+        h('h3', { class: 'grid-label' }, label),
+        h('div', { class: 'lesson-grid' }, LESSONS.filter((l) => l.group === group).map((l) =>
+          h('a', { class: 'lesson-card', href: `#/lesson/${l.id}` },
+            h('div', { class: 'lc-words' }, l.pairs[0][0].text, h('span', { class: 'vs' }, 'vs'), l.pairs[0][1].text),
+            h('div', { class: 'lc-ipa' }, `/${l.sounds[0]}/ vs /${l.sounds[1]}/`),
+            h('div', { class: 'lc-hint' }, l.hint),
+            h('div', { class: 'lc-more' }, `Also: ${l.pairs.slice(1).map(([a, b]) => `${a.text}/${b.text}`).join(', ')}`))))]),
+    ),
     h('section', null,
       h('h2', null, 'The sounds of American English'),
       h('p', { class: 'muted' }, 'Highlighted sounds have practice lessons. Tap one to start. More are coming.'),
@@ -120,10 +125,10 @@ function renderHome() {
 
 // ------------------------------------------------------------ lesson
 
-function renderLesson(lesson) {
+function renderLesson(lesson, startId) {
   const d = lessonData(lesson);
-  const [A, B] = lesson.words;
-  document.title = `${A.text} vs ${B.text} · ${SITE.title}`;
+  const [A, B] = lesson.pairs[0];
+  document.title = `${lesson.title} · ${SITE.title}`;
   const items = [...lesson.words.map((w) => ({ ...w, kind: 'word' })), ...lesson.sentences.map((s) => ({ ...s, kind: 'sentence' }))];
   const practice = h('div', { class: 'practice' });
   const tabButtons = [];
@@ -137,18 +142,30 @@ function renderLesson(lesson) {
     mic.stop();
     for (const [x, b] of tabButtons) b.setAttribute('aria-selected', String(x === it));
     renderPractice(practice, lesson, it, d);
+    // work out what scoring this item needs while the student listens and records
+    d.checker.then((asr) => asr && d.engine.prime(asr, it.id)).catch((err) => console.warn(err));
   };
+  const playPair = (pair) => iconButton('play', '', {
+    class: 'btn icon ghost', title: `Hear “${pair[0].text}” then “${pair[1].text}”`, 'aria-label': `Hear ${pair[0].text} then ${pair[1].text}`,
+    onclick: async () => { await unlock(); await d.ready; playSequence(pair.map((w) => d.refs[w.id]).filter(Boolean), 0.6); },
+  });
 
   const notice = h('p', { class: 'notice', hidden: true });
-  if (SITE.placeholderAudio) { notice.hidden = false; notice.textContent = 'For now the reference voice is a computer voice. Your teacher\'s own recordings are coming soon.'; }
   d.ready.then(() => {
     if (d.mine) { notice.hidden = false; notice.className = 'notice mine'; notice.textContent = 'Teacher preview: using the recordings saved on this device.'; }
+    else if (d.computer) {
+      notice.hidden = false;
+      notice.textContent = d.computer === items.length
+        ? 'For now the reference voice in this lesson is a computer voice. Your teacher\'s own recordings are coming soon.'
+        : 'Some reference recordings in this lesson are a computer voice for now. Your teacher\'s own are coming soon.';
+    }
   });
 
   app.append(
     h('a', { href: '#/', class: 'back' }, '← All sounds'),
     notice,
     h('h1', { class: 'lesson-title' }, A.text, h('span', { class: 'vs' }, 'vs'), B.text),
+    h('p', { class: 'lesson-sub' }, `/${lesson.sounds[0]}/ vs /${lesson.sounds[1]}/ · ${lesson.pairs.length} word pairs`),
     h('div', { class: 'sound-pair' }, lesson.sounds.map((sym) => {
       const w = lesson.words.find((x) => x.sound === sym);
       return h('div', { class: 'sound-card' },
@@ -157,20 +174,14 @@ function renderLesson(lesson) {
         h('p', { class: 'sc-tip' }, SOUNDS[sym].tip));
     })),
     h('p', { class: 'hint' }, lesson.hint),
-    iconButton('play', 'Hear the difference', {
-      class: 'btn ghost',
-      onclick: async () => {
-        await unlock();
-        await d.ready;
-        playSequence([d.refs[A.id], d.refs[B.id]].filter(Boolean), 0.6);
-      },
-    }),
     h('div', { class: 'tabs-wrap' },
-      h('div', { class: 'tab-group' }, h('span', { class: 'tab-label' }, 'Words'), h('div', { class: 'tabs', role: 'tablist' }, items.filter((i) => i.kind === 'word').map(tab))),
+      h('div', { class: 'tab-group' },
+        h('span', { class: 'tab-label' }, 'Words · tap ▶ to hear the difference'),
+        h('div', { class: 'pairs', role: 'tablist' }, lesson.pairs.map((p) => h('div', { class: 'pair' }, playPair(p), p.map((w) => tab(items.find((i) => i.id === w.id))))))),
       h('div', { class: 'tab-group' }, h('span', { class: 'tab-label' }, 'Sentences'), h('div', { class: 'tabs', role: 'tablist' }, items.filter((i) => i.kind === 'sentence').map(tab)))),
     practice,
   );
-  select(items[0]);
+  select(items.find((i) => i.id === startId) || items[0]);
   loadAsr();   // start fetching the word checker in the background
 }
 
@@ -282,7 +293,7 @@ function showResult(box, lesson, item, d, res, rec) {
   if (!res.checked) summary = 'The word checker isn\'t available on this device, so this score only compares the overall shape of your recording with your teacher\'s.';
   else if (res.words.every((w) => w.verdict === 'target')) summary = isPlural(res) ? 'Both key words came out right.' : `That sounded like “${res.words[0].word}”.`;
   else if (res.words.some((w) => w.verdict === 'contrast')) summary = 'Listen to the key word again and compare.';
-  else summary = 'Close. Make the vowel a bit clearer.';
+  else summary = 'Close. Make the sound a bit clearer.';
 
   const verdicts = res.words.map((w) => {
     const pos = 1 - w.pTarget;

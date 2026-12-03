@@ -11,13 +11,13 @@
 // student voices, SLACK 0.3 beat both the tightest window and no keys.json at all.
 // Takes a few minutes.
 import * as T from '@huggingface/transformers';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodeWav } from '../js/wav.js';
 import { SR, resample, analyze, locateWords, frameToSample } from '../js/dsp.js';
 import { loadModel, scoreChoices } from '../js/asr.js';
-import { LESSONS } from '../js/content.js';
+import { LESSONS, pairOf } from '../js/content.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = process.argv[2] || join(root, 'audio');
@@ -32,14 +32,17 @@ const audio = (id) => {
 const logSumExp = (a, b) => Math.max(a, b) + Math.log1p(Math.exp(-Math.abs(a - b)));
 
 const out = {};
+const has = (id) => existsSync(join(dir, `${id}.wav`));
 for (const l of LESSONS) {
-  const pair = l.words.map((w) => w.text);
-  const words = Object.fromEntries(l.words.map((w) => [w.id, analyze(audio(w.id))]));
   for (const s of l.sentences) {
+    if (![s.id, ...s.keys].every(has)) continue;   // not recorded yet
+    const pair = pairOf(l, s.keys[0]).map((w) => w.text);
+    const words = Object.fromEntries(s.keys.map((k) => [k, analyze(audio(k))]));
     const x = audio(s.id);
     const a = analyze(x);
     const len = x.length / SR;
     const est = locateWords(a, s.keys.map((k) => words[k]));
+    if (!est) { console.log(`${s.id.padEnd(14)} couldn't find the key words in this recording; skipped`); continue; }
     const memo = new Map();
     // how much the clip sounds like either word of the pair (the vowel doesn't matter here)
     const fit = async (t0, t1) => {

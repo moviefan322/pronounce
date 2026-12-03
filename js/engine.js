@@ -2,11 +2,11 @@
 // Used by the browser app and by tools/eval.mjs, so tests run the real thing.
 //
 // The match % has three parts:
-//   - vowel   (60%): which of the two words the speech model heard, judged
+//   - sound   (60%): which word of the pair the speech model heard, judged
 //                    relative to how it hears the teacher's own two words
 //   - clarity (25%): how clearly it heard the target word, again vs the teacher
 //   - shape   (15%): how well the loudness curves line up after auto-alignment
-// For sentences the vowel and clarity parts come from each key word, cut out
+// For sentences the sound and clarity parts come from each key word, cut out
 // of the student's recording at the spot that lines up with the teacher's.
 import { SR, analyze, alignTo, locateWords, mapRange, frameToSample, overlay } from './dsp.js';
 
@@ -58,14 +58,15 @@ function judge(anchor, choice, targetIsA) {
 export class LessonEngine {
   constructor(lesson) {
     this.lesson = lesson;
-    this.ref = {};          // item id -> { x: 16 kHz samples, a: analysis, ranges? }
-    this.anchors = null;
+    this.ref = {};            // item id -> { x: 16 kHz samples, a: analysis, ranges? }
+    this.cache = new Map();   // anchor key -> Promise<anchor | null>
   }
 
   setTeacherAudio(id, x16) {
     const a = analyze(x16);
     if (!a) throw new Error(`No speech found in the teacher recording "${id}"`);
     this.ref[id] = { x: x16, a };
+    this.cache.clear();
   }
 
   hasAudio(id) { return !!this.ref[id]; }
@@ -77,6 +78,7 @@ export class LessonEngine {
       if (!r || s.keys.some((k) => !this.ref[k])) continue;
       r.ranges = locateWords(r.a, s.keys.map((k) => this.ref[k].a));
     }
+    this.cache.clear();
   }
 
   // Key-word positions measured ahead of time with the speech model
@@ -89,31 +91,72 @@ export class LessonEngine {
       if (Math.abs(t.seconds - r.x.length / SR) > 0.005) continue;
       r.ranges = t.keys.map(([t0, t1]) => framesBetween(r.a, t0 * SR, t1 * SR));
     }
+    this.cache.clear();
   }
 
-  async _choose(asr, x) {
-    const [A, B] = this.lesson.words;
-    const [la, lb] = await asr.choose(x, [A.text, B.text]);
+  // The pair a word belongs to: its index, and whether the word is the pair's first.
+  pairOf(wordId) {
+    const i = this.lesson.pairs.findIndex((p) => p.some((w) => w.id === wordId));
+    return i < 0 ? null : { i, pair: this.lesson.pairs[i], isA: this.lesson.pairs[i][0].id === wordId };
+  }
+
+  async _choose(asr, x, pair) {
+    const [la, lb] = await asr.choose(x, [pair[0].text, pair[1].text]);
     return { la, lb, d: la - lb };
   }
 
-  // Runs the speech model on the teacher's own recordings. Everything a student
-  // says is judged relative to this, which also cancels the model's preference
-  // for common words ("cool" over "cull").
-  async calibrate(asr) {
-    const [A, B] = this.lesson.words;
-    if (!this.ref[A.id] || !this.ref[B.id]) return;
-    const anchors = { word: null, sentence: {} };
-    anchors.word = makeAnchor(await this._choose(asr, speechOf(this.ref[A.id])), await this._choose(asr, speechOf(this.ref[B.id])));
-    for (const s of this.lesson.sentences) {
-      const r = this.ref[s.id];
-      if (!r?.ranges) continue;
-      const iA = s.keys.indexOf(A.id), iB = s.keys.indexOf(B.id);
-      anchors.sentence[s.id] = iA >= 0 && iB >= 0
-        ? makeAnchor(await this._choose(asr, cut(r.x, r.a, r.ranges[iA])), await this._choose(asr, cut(r.x, r.a, r.ranges[iB])))
-        : anchors.word;
+  _once(key, make) {
+    if (!this.cache.has(key)) {
+      const p = make();
+      this.cache.set(key, p);
+      p.catch(() => this.cache.delete(key));   // a failed check can be retried
     }
-    this.anchors = anchors;
+    return this.cache.get(key);
+  }
+
+  // How the speech model hears the teacher's own two words of pair i. Everything
+  // a student says is judged relative to this, which also cancels the model's
+  // preference for common words ("cool" over "cull"). Worked out on first use.
+  pairAnchor(asr, i) {
+    return this._once(`p${i}`, async () => {
+      const [A, B] = this.lesson.pairs[i];
+      if (!this.ref[A.id] || !this.ref[B.id]) return null;
+      return makeAnchor(await this._choose(asr, speechOf(this.ref[A.id]), this.lesson.pairs[i]), await this._choose(asr, speechOf(this.ref[B.id]), this.lesson.pairs[i]));
+    });
+  }
+
+  // The same for pair i inside a sentence that contains both its words, using the
+  // teacher's own two words cut out of the sentence. Falls back to pairAnchor.
+  sentenceAnchor(asr, sentenceId, i) {
+    return this._once(`${sentenceId}:${i}`, async () => {
+      const s = this.lesson.sentences.find((q) => q.id === sentenceId);
+      const r = this.ref[sentenceId];
+      const [A, B] = this.lesson.pairs[i];
+      const iA = s.keys.indexOf(A.id), iB = s.keys.indexOf(B.id);
+      if (!r?.ranges || iA < 0 || iB < 0) return this.pairAnchor(asr, i);
+      const pair = this.lesson.pairs[i];
+      return makeAnchor(await this._choose(asr, cut(r.x, r.a, r.ranges[iA]), pair), await this._choose(asr, cut(r.x, r.a, r.ranges[iB]), pair));
+    });
+  }
+
+  // Works out the anchors one item needs, e.g. in the background as soon as a
+  // student opens it, so the first score doesn't wait for them.
+  prime(asr, itemId) {
+    const s = this.lesson.sentences.find((q) => q.id === itemId);
+    if (s) return Promise.all([...new Set(s.keys.map((k) => this.pairOf(k).i))].map((i) => this.sentenceAnchor(asr, s.id, i)));
+    const p = this.pairOf(itemId);
+    return p ? this.pairAnchor(asr, p.i) : Promise.resolve(null);
+  }
+
+  // All anchors at once (for the tools and the teacher studio's check).
+  async calibrate(asr) {
+    const out = { pairs: [], sentences: {} };
+    for (let i = 0; i < this.lesson.pairs.length; i++) out.pairs[i] = await this.pairAnchor(asr, i);
+    for (const s of this.lesson.sentences) {
+      out.sentences[s.id] = {};
+      for (const i of new Set(s.keys.map((k) => this.pairOf(k).i))) out.sentences[s.id][i] = await this.sentenceAnchor(asr, s.id, i);
+    }
+    return out;
   }
 
   // x16: the student's recording at 16 kHz. asr: a chooser ({ choose }), or null
@@ -127,7 +170,6 @@ export class LessonEngine {
     const al = alignTo(att, ref.a);
     const ov = overlay(att, ref.a, al.path);
     const word = lesson.words.find((w) => w.id === itemId);
-    const useModel = !!(asr && this.anchors);
     const result = {
       kind: word ? 'word' : 'sentence',
       envelope: { teacher: ov.teacher, student: ov.student },
@@ -135,29 +177,31 @@ export class LessonEngine {
       span: [att.start, att.end],
       words: [],
       ranges: [],
-      checked: useModel,
+      checked: false,
     };
 
     if (word) {
-      const other = lesson.words.find((w) => w.id !== word.id);
-      if (useModel) {
-        const c = await this._choose(asr, x16.subarray(att.start, att.end));
-        result.words.push({ word: word.text, other: other.text, ...judge(this.anchors.word, c, word.id === lesson.words[0].id) });
+      const { i, pair, isA } = this.pairOf(word.id);
+      const anchor = asr && await this.pairAnchor(asr, i);
+      if (anchor) {
+        const c = await this._choose(asr, x16.subarray(att.start, att.end), pair);
+        result.words.push({ word: word.text, other: pair[isA ? 1 : 0].text, ...judge(anchor, c, isA) });
+        result.checked = true;
       }
     } else {
       const s = lesson.sentences.find((q) => q.id === itemId);
       if (ref.ranges) {
-        result.ranges = s.keys.map((k, i) => ({ word: lesson.words.find((w) => w.id === k).text, range: ref.ranges[i] }));
-        if (useModel) {
-          for (let i = 0; i < s.keys.length; i++) {
-            const k = lesson.words.find((w) => w.id === s.keys[i]);
-            const other = lesson.words.find((w) => w.id !== k.id);
-            const rng = mapRange(al.path, ref.ranges[i]);
-            const entry = { word: k.text, other: other.text };
-            if (!rng) { result.words.push({ ...entry, pTarget: 0.5, clarity: 0, verdict: 'unclear' }); continue; }
-            const c = await this._choose(asr, cut(x16, att, rng));
-            result.words.push({ ...entry, ...judge(this.anchors.sentence[s.id] || this.anchors.word, c, k.id === lesson.words[0].id) });
-          }
+        result.ranges = s.keys.map((k, n) => ({ word: lesson.words.find((w) => w.id === k).text, range: ref.ranges[n] }));
+        for (let n = 0; n < s.keys.length && asr; n++) {
+          const { i, pair, isA } = this.pairOf(s.keys[n]);
+          const anchor = await this.sentenceAnchor(asr, s.id, i);
+          if (!anchor) continue;
+          result.checked = true;
+          const entry = { word: pair[isA ? 0 : 1].text, other: pair[isA ? 1 : 0].text };
+          const rng = mapRange(al.path, ref.ranges[n]);
+          if (!rng) { result.words.push({ ...entry, pTarget: 0.5, clarity: 0, verdict: 'unclear' }); continue; }
+          const c = await this._choose(asr, cut(x16, att, rng), pair);
+          result.words.push({ ...entry, ...judge(anchor, c, isA) });
         }
       }
     }

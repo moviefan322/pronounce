@@ -3,7 +3,7 @@
 import { LESSONS, SITE } from './content.js';
 import { SR, resample, findSpeech, frameToSample } from './dsp.js';
 import { encodeWav, decodeWav } from './wav.js';
-import { unlock, stopAll, playSamples, playSequence, audioCtx, loadReference } from './audio.js';
+import { unlock, stopAll, playSamples, playSequence, audioCtx, loadReference, loadKeyTimes } from './audio.js';
 import { GATE } from './recorder.js';
 import { getTake, putTake, deleteTake, allTakeIds, useMyRecordings, setUseMyRecordings } from './store.js';
 import { makeZip } from './zip.js';
@@ -60,23 +60,34 @@ export function renderTeacher(app, { mic, forgetLessons, onLeave }) {
     h('ol', { class: 'steps' },
       h('li', null, h('strong', null, 'Record everything. '), progress),
       h('li', null, h('label', { class: 'toggle', for: 'preview' }, preview, ' Use my recordings on this device'), h('div', { class: 'muted' }, 'Then open any lesson and practice it like a student would. Only this browser is affected.')),
-      h('li', null, h('strong', null, 'Download the .zip '), 'and send it to whoever manages the site. They go in the site\'s ', h('code', null, 'audio/'), ' folder.', h('div', { class: 'row' }, zipBtn))),
+      h('li', null, h('strong', null, 'Download the .zip '), 'and send it to whoever manages the site. They go in the site\'s ', h('code', null, 'audio/'), ' folder. You don\'t have to do everything at once: send it after a lesson or two. Anything you haven\'t recorded yet keeps using a computer voice.', h('div', { class: 'row' }, zipBtn))),
     h('p', { class: 'muted small' }, 'Recordings are saved only in this browser until you download them. Clearing your browser data deletes them.'),
   );
 
+  const sections = [];
   for (const lesson of LESSONS) {
     const checkOut = h('div', { class: 'check-out' });
-    const checkBtn = h('button', { class: 'btn small ghost', type: 'button', onclick: () => checkPair(lesson, checkOut, checkBtn) }, 'Check this pair');
+    const checkBtn = h('button', { class: 'btn small ghost', type: 'button', onclick: () => checkLesson(lesson, checkOut, checkBtn) }, 'Check my recordings');
     const list = h('div', { class: 'take-list' });
-    app.append(h('section', { class: 'studio-lesson' },
-      h('div', { class: 'studio-head' }, h('h2', null, lesson.title), checkBtn),
-      list, checkOut));
+    const count = h('span', { class: 'pill' });
+    const box = h('details', { class: 'studio-lesson' },
+      h('summary', { class: 'studio-head' },
+        h('h2', null, lesson.title, h('span', { class: 'muted small' }, ` /${lesson.sounds[0]}/ vs /${lesson.sounds[1]}/`)), count),
+      h('div', { class: 'row' }, checkBtn), list, checkOut);
+    app.append(box);
+    sections.push({ lesson, box, count });
     for (const it of items.filter((x) => x.lesson === lesson)) {
       const row = makeRow(it);
       rows.set(it.id, row);
       list.append(row.el);
     }
   }
+  // what the site plays for each item right now: the published teacher recording or the computer voice
+  const published = new Map();
+  Promise.all(items.map((it) => fetch(`audio/${it.id}.wav?v=${SITE.audioVersion}`, { method: 'HEAD' })
+    .then((r) => published.set(it.id, r.ok), () => published.set(it.id, false))))
+    .then(() => refresh())
+    .then(() => { for (const sec of sections) if (sec.done < sec.total) { sec.box.open = true; break; } });   // open the first unfinished lesson
   refresh();
   onLeave(() => { if (recording) mic.stop(); });
 
@@ -172,13 +183,21 @@ export function renderTeacher(app, { mic, forgetLessons, onLeave }) {
         row.state.textContent = `✓ Recorded · ${secs.toFixed(1)} s`;
         row.state.className = 'take-state done';
       } else {
-        row.state.textContent = SITE.placeholderAudio ? 'Not recorded (site uses a computer voice)' : 'Not recorded (site uses the published recording)';
+        row.state.textContent = !published.has(id) ? 'Not recorded'
+          : published.get(id) ? 'Not recorded here (site uses your published recording)' : 'Not recorded (site uses a computer voice for now)';
         row.state.className = 'take-state';
       }
       row.playBtn.disabled = !has;
       row.delBtn.disabled = !has;
     }
-    progress.textContent = `${n} of ${rows.size} recorded`;
+    progress.textContent = `${n} of ${rows.size} recorded on this device`;
+    for (const sec of sections) {
+      const ids2 = [...sec.lesson.words, ...sec.lesson.sentences].map((x) => x.id);
+      sec.total = ids2.length;
+      sec.done = ids2.filter((x) => ids.has(x) || published.get(x)).length;
+      sec.count.textContent = sec.done === sec.total ? '✓ all recorded' : `${sec.done} of ${sec.total} recorded`;
+      sec.count.classList.toggle('done', sec.done === sec.total);
+    }
     zipBtn.disabled = n === 0;
   }
 
@@ -197,9 +216,9 @@ export function renderTeacher(app, { mic, forgetLessons, onLeave }) {
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
-  // Runs the word checker on this pair the way the practice page will, and
+  // Runs the word checker on each pair the way the practice page will, and
   // shows where it found the key words inside each sentence.
-  async function checkPair(lesson, out, btn) {
+  async function checkLesson(lesson, out, btn) {
     btn.disabled = true;
     out.replaceChildren(h('p', { class: 'muted' }, 'Checking…'));
     try {
@@ -213,19 +232,22 @@ export function renderTeacher(app, { mic, forgetLessons, onLeave }) {
         if (r) { refs[it.id] = r; engine.setTeacherAudio(it.id, r.x16); }
       }
       engine.prepare();
+      engine.useKeyTimes(await loadKeyTimes());
       const stop = onAsrState((s) => { if (s.status === 'loading') out.replaceChildren(h('p', { class: 'muted' }, `Loading the word checker… ${Math.round(s.progress * 100)}%`)); });
       const asr = await loadAsr();
       stop();
       const lines = [];
-      const [A, B] = lesson.words;
-      const usingSite = [A, B].filter((w) => !refs[w.id]?.mine).map((w) => w.text);
-      if (usingSite.length) lines.push(h('p', { class: 'muted' }, `Not recorded yet, so this uses the site's current audio for: ${usingSite.join(', ')}.`));
+      const notMine = lesson.words.filter((w) => refs[w.id] && !refs[w.id].mine).map((w) => w.text);
+      if (notMine.length) lines.push(h('p', { class: 'muted' }, `Not recorded on this device, so this uses the site's current audio for: ${notMine.join(', ')}.`));
       if (asr) {
-        await engine.calibrate(asr);
-        const a = engine.anchors.word;
-        lines.push(a.weak
-          ? h('p', { class: 'warn' }, `⚠ The word checker hears your “${A.text}” and “${B.text}” as nearly the same. Try making the vowels a little more distinct and record them again.`)
-          : h('p', { class: 'ok' }, `✓ The word checker clearly tells your “${A.text}” and “${B.text}” apart.`));
+        out.replaceChildren(h('p', { class: 'muted' }, 'Checking… (a few seconds per pair)'));
+        const cal = await engine.calibrate(asr);
+        lesson.pairs.forEach(([A, B], i) => {
+          const a = cal.pairs[i];
+          lines.push(!a ? h('p', { class: 'muted' }, `“${A.text}” / “${B.text}”: needs both recordings.`)
+            : a.weak ? h('p', { class: 'warn' }, `⚠ The word checker hears your “${A.text}” and “${B.text}” as nearly the same. Try making the difference a little clearer and record them again.`)
+              : h('p', { class: 'ok' }, `✓ The word checker clearly tells your “${A.text}” and “${B.text}” apart.`));
+        });
       } else {
         lines.push(h('p', { class: 'warn' }, 'The word checker couldn\'t load in this browser, so only the sentence check below ran.'));
       }

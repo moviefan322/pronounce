@@ -7,7 +7,11 @@ T.env.allowLocalModels = false;
 if (self.crossOriginIsolated) T.env.backends.onnx.wasm.numThreads = Math.min(4, navigator.hardwareConcurrency || 1);
 let model = null;
 
-self.onmessage = async (e) => {
+// one request at a time: the model can't run two at once
+let queue = Promise.resolve();
+self.onmessage = (e) => { queue = queue.then(() => handle(e)); };
+
+async function handle(e) {
   const { id, type, audio, texts } = e.data;
   try {
     if (type === 'load') {
@@ -20,4 +24,4 @@ self.onmessage = async (e) => {
   } catch (err) {
     self.postMessage({ id, ok: false, error: String(err && err.message || err) });
   }
-};
+}

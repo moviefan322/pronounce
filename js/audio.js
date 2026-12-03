@@ -51,21 +51,26 @@ export async function playSequence(clips, gap = 0.4) {
   }
 }
 
-// Teacher audio for an item: { samples, rate, x16, mine } where x16 is the 16 kHz copy
-// used for scoring and `mine` says it came from this device's Teacher studio.
+// The reference recording for an item: the teacher's own (audio/<id>.wav) or,
+// until there is one, a computer voice (audio/computer/<id>.wav). In the Teacher
+// studio's preview mode, the teacher's takes on this device come first.
+// Returns { samples, rate, x16, mine, computer }: x16 is the 16 kHz copy used for
+// scoring, `mine` says it came from this device, `computer` that it's the stand-in.
 export async function loadReference(id) {
-  let buf = null, mine = false;
+  let buf = null, mine = false, computer = false;
   if (useMyRecordings()) {
     const take = await getTake(id);
     if (take) { buf = take.wav; mine = true; }
   }
   if (!buf) {
-    const res = await fetch(`audio/${id}.wav?v=${SITE.audioVersion}`);
-    if (!res.ok) throw new Error(`Missing recording: audio/${id}.wav`);
-    buf = await res.arrayBuffer();
+    for (const [dir, isComputer] of [['audio', false], ['audio/computer', true]]) {
+      const res = await fetch(`${dir}/${id}.wav?v=${SITE.audioVersion}`).catch(() => null);
+      if (res && res.ok) { buf = await res.arrayBuffer(); computer = isComputer; break; }
+    }
+    if (!buf) throw new Error(`Missing recording: audio/${id}.wav`);
   }
   const { samples, rate } = decodeWav(buf);
-  return { samples, rate, x16: resample(samples, rate, SR), mine };
+  return { samples, rate, x16: resample(samples, rate, SR), mine, computer };
 }
 
 // Where the key words sit in the teacher's sentences (audio/keys.json, made by

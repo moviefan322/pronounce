@@ -1,11 +1,13 @@
 // Generates speech with macOS `say`.
-//   node tools/gen-tts.mjs placeholders            -> audio/<id>.wav in one voice (stand-in teacher audio)
-//   node tools/gen-tts.mjs testset <outDir>         -> many voices, correct + swapped-vowel versions, for tools/eval.mjs
+//   node tools/gen-tts.mjs placeholders            -> audio/computer/<id>.wav in one voice, for every item
+//                                                     the teacher hasn't recorded yet (no audio/<id>.wav);
+//                                                     removes the ones no longer needed
+//   node tools/gen-tts.mjs testset <outDir> [v1,v2] -> many voices, correct + swapped-word versions, for tools/eval.mjs
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LESSONS } from '../js/content.js';
+import { LESSONS, allItems, contrastOf } from '../js/content.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,13 +28,12 @@ const slug = (v) => v.replace(/[^A-Za-z]+/g, '_').replace(/_+$/, '');
 export function testUtterances() {
   const out = [];
   for (const l of LESSONS) {
-    const [a, b] = l.words;
     for (const w of l.words) out.push({ id: w.id, text: w.text, lesson: l.id, kind: 'word', said: w.id });
     for (const s of l.sentences) {
       out.push({ id: s.id, text: s.text, lesson: l.id, kind: 'sentence', said: s.keys });
       // swap one key word for its contrast, to check that mistakes are caught
       s.keys.forEach((k, i) => {
-        const other = k === a.id ? b : a;
+        const other = contrastOf(l, k);
         const re = new RegExp(`\\b${l.words.find((w) => w.id === k).text}\\b`, 'i');
         const text = s.text.replace(re, (m) => (m[0] === m[0].toUpperCase() ? other.text[0].toUpperCase() + other.text.slice(1) : other.text));
         const said = [...s.keys]; said[i] = other.id;
@@ -46,16 +47,27 @@ export function testUtterances() {
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 const mode = isMain ? process.argv[2] : null;
 if (mode === 'placeholders') {
-  for (const l of LESSONS) {
-    for (const it of [...l.words, ...l.sentences]) {
-      const f = join(root, 'audio', `${it.id}.wav`);
+  const dir = join(root, 'audio', 'computer');
+  mkdirSync(dir, { recursive: true });
+  let made = 0, removed = 0, unused = 0;
+  const ids = new Set(allItems().map((it) => it.id));
+  for (const f of readdirSync(dir)) {
+    if (f.endsWith('.wav') && !ids.has(f.slice(0, -4))) { rmSync(join(dir, f)); unused++; }   // no longer in any lesson
+  }
+  for (const it of allItems()) {
+    const f = join(dir, `${it.id}.wav`);
+    if (existsSync(join(root, 'audio', `${it.id}.wav`))) {
+      if (existsSync(f)) { rmSync(f); removed++; }   // the teacher's recording replaces it
+    } else if (!existsSync(f)) {
       say(TEACHER_VOICE, it.text, f, 24000);
-      console.log('wrote', f);
+      made++;
     }
   }
+  console.log(`computer voice: ${made} made, ${removed} removed (teacher recorded them), ${unused} removed (no longer in a lesson)`);
 } else if (mode === 'testset') {
   const outDir = process.argv[3];
-  for (const v of [TEACHER_VOICE, ...STUDENT_VOICES]) {
+  const only = process.argv[4] ? process.argv[4].split(',') : null;   // optional: just these voices
+  for (const v of [TEACHER_VOICE, ...STUDENT_VOICES].filter((x) => !only || only.includes(x))) {
     const dir = join(outDir, slug(v));
     mkdirSync(dir, { recursive: true });
     for (const u of testUtterances()) {

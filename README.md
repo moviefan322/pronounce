@@ -1,6 +1,8 @@
 # Pronunciation Lab
 
-A practice site for hard-to-hear English vowel pairs (bad/bed, sad/said, pool/pull, cool/cull).
+A practice site for the English sound contrasts learners find hardest: vowel pairs (sheep/ship, bad/bed,
+wet/wait, cap/cup, lock/luck, pool/pull, cool/cull) and consonant pairs (there/dare, thin/tin, think/sink,
+west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs and two sentences.
 Students listen to the teacher, record themselves, and get:
 
 - a **match %**
@@ -14,22 +16,38 @@ Everything runs in the student's browser. Recordings never leave the device, and
 
 ## Updating the teacher recordings
 
+Every word and sentence plays the teacher's recording `audio/<id>.wav` if there is one, and otherwise a
+computer voice from `audio/computer/<id>.wav`. So recordings can be added a lesson or two at a time.
+
 1. Open the site and go to **Teacher studio** (link at the bottom of every page).
-2. Record every word and sentence. Takes are trimmed and levelled automatically.
+   Each lesson shows how many of its items are recorded.
+2. Record the words and sentences of a lesson or two. Takes are trimmed and levelled automatically.
 3. Optional: tick **Use my recordings on this device**, then open a lesson to try it as a student.
-   **Check this pair** confirms the word checker can tell your two words apart, and lets you
+   **Check my recordings** confirms the word checker can tell the two words of each pair apart, and lets you
    listen to where it found the key words inside each sentence.
-4. **Download recordings (.zip)**. Unzip it and replace the files in `audio/`.
-5. Run `node tools/keytimes.mjs` (after `npm install`). It measures where the key words sit in each
-   sentence and writes `audio/keys.json`. Without it the site still works, but it places the key
-   words less precisely and ignores an outdated `keys.json`.
-6. In `js/content.js` set `placeholderAudio: false` and increase `audioVersion` by 1.
+4. **Download recordings (.zip)**. Unzip it into `audio/`, replacing files with the same name.
+5. After `npm install`:
+   - `node tools/gen-tts.mjs placeholders` removes the computer-voice files you have now replaced
+     (and makes any that are missing).
+   - `node tools/keytimes.mjs` measures where the key words sit in each recorded sentence and writes
+     `audio/keys.json`. Without it the site still works, but it places the key words less precisely
+     and ignores an outdated `keys.json`.
+6. In `js/content.js` increase `audioVersion` by 1, so browsers fetch the new files.
 7. Commit and push. GitHub Pages republishes in a minute or two.
 
 ## Adding a lesson
 
-Add an entry to `LESSONS` in `js/content.js` (two words, sentences that contain both words,
-mouth tips in `SOUNDS`), then record its audio in the Teacher studio.
+Add an entry to `RAW_LESSONS` in `js/content.js`:
+
+- `sounds`: the two sounds, e.g. `['θ', 't']`, with mouth tips for each in `SOUNDS`.
+- `pairs`: word pairs made with `pair('three', '/θri/', 'tree', '/tri/')`. The first word of every pair
+  has the first sound. Every word appears only once across all lessons (its id is the word in lower case).
+- `sentences`: made with `sentence(text, ipa, [key1, key2])`. The two keys are the two words of one pair,
+  in the order they are spoken, and both must appear in the text.
+
+The browser console (and `tools/eval.mjs`) reports content mistakes such as a repeated word or a key
+missing from its sentence. Then run `node tools/gen-tts.mjs placeholders` for the computer voices, and record
+the real audio in the Teacher studio whenever you like.
 
 ## How the scoring works
 
@@ -39,7 +57,7 @@ mouth tips in `SOUNDS`), then record its audio in the Teacher studio.
 | `js/asr.js` | Asks a small speech model (Whisper tiny, ~40 MB, cached after the first visit) how likely each word of the pair is |
 | `js/engine.js` | Combines both into the match %, judging students relative to how the model hears the teacher's own two words |
 
-The match % is 60% vowel verdict, 25% clarity and 15% overlay shape for words. For sentences it is 55%, 20% and 25%.
+The match % is 60% sound verdict (which word of the pair it heard), 25% clarity and 15% overlay shape for words. For sentences it is 55%, 20% and 25%.
 Sentence key words are cut out of the student's recording at the spot that lines up with the teacher's, then checked one by one.
 Where the key words sit in the teacher's own sentences comes from `audio/keys.json` (see above).
 
@@ -56,16 +74,20 @@ GitHub Pages can't send those headers itself.
 npm install
 node tools/gen-tts.mjs testset /tmp/pl-tts      # synthetic voices via macOS `say`
 node tools/eval.mjs /tmp/pl-tts --noisy         # verdict accuracy and match % spread
-node tools/eval.mjs /tmp/pl-tts --noisy --teacher=audio   # same, against the real teacher recordings
+node tools/eval.mjs /tmp/pl-tts --noisy --teacher=audio   # same, against what the site plays (teacher, else computer voice)
+node tools/eval.mjs /tmp/pl-tts --noisy --lessons=thin-tin,west-vest --voices=Fred,Kathy
 ```
 
-With 13 synthetic "student" voices and added room noise, the word verdict was right about 80% of the time
-and confidently wrong about 14%. Sentence key words were right about 71% of the time, confidently wrong about 9%,
-and "in between" the rest.
+Word pairs were picked with these tools: pairs the model can't reliably tell apart were swapped out
+(three/tree, since it hears "tree" as the number 3; they/day; hot/hut; share/chair; man/men; fool/full).
+`eval.mjs` also prints, for every pair, how far apart the model hears the teacher's two words
+(below 1 it is marked WEAK) and how often each pair's verdict was right.
 
-Against the real teacher recordings (`--teacher=audio`), the same synthetic students got the word verdict right
-73% of the time and confidently wrong 12.5%. Sentence key words were right 72% and wrong 9%.
+Across all 15 lessons, with 6 synthetic "student" voices and added room noise, judged against what the site
+plays (the teacher's recordings where there are some, the computer voice elsewhere), the word verdict was right
+about 83% of the time and confidently wrong about 8%. Sentence key words were right about 77% and wrong about 13%.
+The weakest spots are the /ð/ vs /d/ sentences and pool/pull.
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 
-`node tools/gen-tts.mjs placeholders` regenerates the stand-in computer-voice audio.
+`node tools/gen-tts.mjs placeholders` makes the stand-in computer-voice audio for every item without a teacher recording.

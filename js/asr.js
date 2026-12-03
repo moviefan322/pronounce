@@ -32,7 +32,7 @@ export async function loadModel(T, { progress, device, cfg = MODEL } = {}) {
 function spellings(word, space) {
   const cap = word[0].toUpperCase() + word.slice(1);
   const sp = space ? ' ' : '';
-  return [word, cap, `${word}.`, `${cap}.`, `${cap}!`, `${cap}?`].map((w) => sp + w);
+  return [...new Set([word, cap, `${word}.`, `${cap}.`, `${cap}!`, `${cap}?`])].map((w) => sp + w);
 }
 
 function logSumExp(xs) {

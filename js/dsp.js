@@ -509,24 +509,28 @@ export function alignTo(att, ref) {
 
 // Locates key words (in order) inside the teacher's own sentence recording.
 // wordRefs: analyses of the teacher saying each key word on its own.
-// Returns [start, end) frame ranges in the sentence.
+// Returns [start, end) frame ranges in the sentence, or null if they can't all be placed.
+// Each search leaves room for the words still to come: the two key words often sound
+// alike ("Vote for the best boat."), and the first must not be matched onto the last.
 export function locateWords(sentence, wordRefs) {
   const S = features(sentence);
   const Qs = wordRefs.map((w) => features(w));
+  const room = (qs) => qs.reduce((t, Q) => t + Math.ceil(Q.length / 2), 0);
   const fwd = [];
   let from = 0, costF = 0;
-  for (const Q of Qs) {
-    const r = findInside(Q, S, from);
+  for (let k = 0; k < Qs.length; k++) {
+    const r = findInside(Qs[k], S, from, S.length - room(Qs.slice(k + 1)));
     if (!r) { costF = Infinity; break; }
     fwd.push(r); costF += r.dist; from = r.end;
   }
   const bwd = [];
   let to = S.length, costB = 0;
   for (let k = Qs.length - 1; k >= 0; k--) {
-    const r = findInside(Qs[k], S, 0, to);
+    const r = findInside(Qs[k], S, room(Qs.slice(0, k)), to);
     if (!r) { costB = Infinity; break; }
     bwd.unshift(r); costB += r.dist; to = r.start;
   }
+  if (costF === Infinity && costB === Infinity) return null;
   const best = costF <= costB ? fwd : bwd;
   return best.map((r) => [r.start, r.end]);
 }
