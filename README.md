@@ -2,7 +2,7 @@
 
 A practice site for the English sound contrasts learners find hardest: vowel pairs (sheep/ship, bad/bed,
 wet/wait, cap/cup, lock/luck, pool/pull, cool/cull) and consonant pairs (there/dare, thin/tin, think/sink,
-west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs and two sentences.
+west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs, each with a sentence that uses both words.
 Students listen to the teacher, record themselves, and get:
 
 - a **match %**
@@ -28,7 +28,8 @@ computer voice from `audio/computer/<id>.wav`. So recordings can be added a less
 4. **Download recordings (.zip)**. Unzip it into `audio/`, replacing files with the same name.
 5. After `npm install`:
    - `node tools/gen-tts.mjs placeholders` removes the computer-voice files you have now replaced
-     (and makes any that are missing).
+     (and makes any that are missing, or remakes any whose text changed: it notes each file's text in
+     `audio/computer/texts.json`).
    - `node tools/keytimes.mjs` measures where the key words sit in each recorded sentence and writes
      `audio/keys.json`. Without it the site still works, but it places the key words less precisely
      and ignores an outdated `keys.json`.
@@ -42,12 +43,14 @@ Add an entry to `RAW_LESSONS` in `js/content.js`:
 - `sounds`: the two sounds, e.g. `['θ', 't']`, with mouth tips for each in `SOUNDS`.
 - `pairs`: word pairs made with `pair('three', '/θri/', 'tree', '/tri/')`. The first word of every pair
   has the first sound. Every word appears only once across all lessons (its id is the word in lower case).
-- `sentences`: made with `sentence(text, ipa, [key1, key2])`. The two keys are the two words of one pair,
-  in the order they are spoken, and both must appear in the text.
+- `sentences`: one for every pair, made with `sentence(text, ipa, [key1, key2])`. The two keys are the two
+  words of the pair, in the order they are spoken, and both must appear in the text. List them in pair order.
 
-The browser console (and `tools/eval.mjs`) reports content mistakes such as a repeated word or a key
-missing from its sentence. Then run `node tools/gen-tts.mjs placeholders` for the computer voices, and record
+The browser console (and `tools/eval.mjs`) reports content mistakes such as a repeated word, a key
+missing from its sentence or a pair without a sentence. Then run `node tools/gen-tts.mjs placeholders` for the computer voices, and record
 the real audio in the Teacher studio whenever you like.
+If you reword a sentence the teacher has already recorded, remove its `audio/<id>.wav` (and run
+`placeholders` again) until it is recorded anew.
 
 ## How the scoring works
 

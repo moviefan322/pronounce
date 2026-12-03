@@ -1,10 +1,10 @@
 // Generates speech with macOS `say`.
 //   node tools/gen-tts.mjs placeholders            -> audio/computer/<id>.wav in one voice, for every item
 //                                                     the teacher hasn't recorded yet (no audio/<id>.wav);
-//                                                     removes the ones no longer needed
+//                                                     remakes reworded ones, removes the ones no longer needed
 //   node tools/gen-tts.mjs testset <outDir> [v1,v2] -> many voices, correct + swapped-word versions, for tools/eval.mjs
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, existsSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, existsSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LESSONS, allItems, contrastOf } from '../js/content.js';
@@ -49,7 +49,11 @@ const mode = isMain ? process.argv[2] : null;
 if (mode === 'placeholders') {
   const dir = join(root, 'audio', 'computer');
   mkdirSync(dir, { recursive: true });
-  let made = 0, removed = 0, unused = 0;
+  // texts.json: the text each file was made from, so a reworded sentence (same id) is made again
+  const textsFile = join(dir, 'texts.json');
+  const before = existsSync(textsFile) ? JSON.parse(readFileSync(textsFile, 'utf8')) : {};
+  const texts = {};
+  let made = 0, redone = 0, removed = 0, unused = 0;
   const ids = new Set(allItems().map((it) => it.id));
   for (const f of readdirSync(dir)) {
     if (f.endsWith('.wav') && !ids.has(f.slice(0, -4))) { rmSync(join(dir, f)); unused++; }   // no longer in any lesson
@@ -58,12 +62,16 @@ if (mode === 'placeholders') {
     const f = join(dir, `${it.id}.wav`);
     if (existsSync(join(root, 'audio', `${it.id}.wav`))) {
       if (existsSync(f)) { rmSync(f); removed++; }   // the teacher's recording replaces it
-    } else if (!existsSync(f)) {
-      say(TEACHER_VOICE, it.text, f, 24000);
-      made++;
+      continue;
     }
+    if (!existsSync(f)) made++;
+    else if (before[it.id] !== it.text) redone++;
+    else { texts[it.id] = it.text; continue; }
+    say(TEACHER_VOICE, it.text, f, 24000);
+    texts[it.id] = it.text;
   }
-  console.log(`computer voice: ${made} made, ${removed} removed (teacher recorded them), ${unused} removed (no longer in a lesson)`);
+  writeFileSync(textsFile, JSON.stringify(texts, null, 2) + '\n');
+  console.log(`computer voice: ${made} made, ${redone} remade (text changed), ${removed} removed (teacher recorded them), ${unused} removed (no longer in a lesson)`);
 } else if (mode === 'testset') {
   const outDir = process.argv[3];
   const only = process.argv[4] ? process.argv[4].split(',') : null;   // optional: just these voices

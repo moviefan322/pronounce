@@ -1,7 +1,7 @@
 // Everything students see: sounds, lessons, words and sentences.
 // A lesson practises one contrast between two sounds, with several example
-// pairs (two words that differ only in those sounds) and sentences that use
-// both words of a pair. Each word and sentence has a recording, named after
+// pairs (two words that differ only in those sounds) and, for every pair, a
+// sentence that uses both of its words. Each word and sentence has a recording, named after
 // its id: audio/<id>.wav is the teacher's, audio/computer/<id>.wav a computer
 // voice that stands in until the teacher has recorded it.
 
@@ -9,7 +9,7 @@ export const SITE = {
   title: 'Pronunciation Lab',
   accent: 'American English',
   // bump this whenever files in audio/ change, so browsers fetch the new ones
-  audioVersion: 3,
+  audioVersion: 4,
 };
 
 // Mouth tips for each sound that has a lesson.
@@ -55,7 +55,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('The sheep is on the ship.', '/ðə ʃip ɪz ɑn ðə ʃɪp/', ['sheep', 'ship']),
+      sentence('I live here, so I won\'t leave.', '/aɪ lɪv hɪr soʊ aɪ woʊnt liv/', ['live', 'leave']),
       sentence('Please sit in this seat.', '/pliz sɪt ɪn ðɪs sit/', ['sit', 'seat']),
+      sentence('Fill the cup if you feel thirsty.', '/fɪl ðə kʌp ɪf ju fil ˈθɝsti/', ['fill', 'feel']),
     ],
   },
   {
@@ -70,6 +72,8 @@ const RAW_LESSONS = [
     sentences: [
       sentence('This bed is bad.', '/ðɪs bɛd ɪz bæd/', ['bed', 'bad']),
       sentence('She said she was sad.', '/ʃi sɛd ʃi wəz sæd/', ['said', 'sad']),
+      sentence('Dad, your phone is dead.', '/dæd jɚ foʊn ɪz dɛd/', ['dad', 'dead']),
+      sentence('I had a bump on my head.', '/aɪ hæd ə bʌmp ɑn maɪ hɛd/', ['had', 'head']),
     ],
   },
   {
@@ -83,7 +87,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('Wait, it\'s still wet.', '/weɪt ɪts stɪl wɛt/', ['wait', 'wet']),
+      sentence('This pen is a pain.', '/ðɪs pɛn ɪz ə peɪn/', ['pen', 'pain']),
       sentence('Taste it before the test.', '/teɪst ɪt bɪfɔr ðə tɛst/', ['taste', 'test']),
+      sentence('He fell, but he didn\'t fail.', '/hi fɛl bʌt hi ˈdɪdənt feɪl/', ['fell', 'fail']),
     ],
   },
   {
@@ -96,8 +102,10 @@ const RAW_LESSONS = [
       pair('ran', '/ræn/', 'run', '/rʌn/'),
     ],
     sentences: [
-      sentence('There\'s a bug in my bag.', '/ðɛrz ə bʌɡ ɪn maɪ bæɡ/', ['bug', 'bag']),
       sentence('Put the cap on the cup.', '/pʊt ðə kæp ɑn ðə kʌp/', ['cap', 'cup']),
+      sentence('There\'s a bug in my bag.', '/ðɛrz ə bʌɡ ɪn maɪ bæɡ/', ['bug', 'bag']),
+      sentence('The cat has a cut on its leg.', '/ðə kæt hæz ə kʌt ɑn ɪts lɛɡ/', ['cat', 'cut']),
+      sentence('Run! The dog ran away.', '/rʌn ðə dɔɡ ræn əˈweɪ/', ['run', 'ran']),
     ],
   },
   {
@@ -112,7 +120,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('Good luck with the lock.', '/ɡʊd lʌk wɪð ðə lɑk/', ['luck', 'lock']),
+      sentence('My buddy has a strong body.', '/maɪ ˈbʌdi hæz ə strɔŋ ˈbɑdi/', ['buddy', 'body']),
       sentence('What color is the collar?', '/wʌt ˈkʌlɚ ɪz ðə ˈkɑlɚ/', ['color', 'collar']),
+      sentence('The robber wore rubber gloves.', '/ðə ˈrɑbɚ wɔr ˈrʌbɚ ɡlʌvz/', ['robber', 'rubber']),
     ],
   },
   {
@@ -125,6 +135,7 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('Pull me out of the pool.', '/pʊl mi aʊt əv ðə pul/', ['pull', 'pool']),
+      sentence('There\'s soot on my suit.', '/ðɛrz sʊt ɑn maɪ sut/', ['soot', 'suit']),
       sentence('Look, it\'s Luke!', '/lʊk ɪts luk/', ['look', 'luke']),
     ],
   },
@@ -139,6 +150,7 @@ const RAW_LESSONS = [
     sentences: [
       sentence('When it\'s cool, they cull the herd.', '/wɛn ɪts kul ðeɪ kʌl ðə hɝd/', ['cool', 'cull']),
       sentence('By noon, none were left.', '/baɪ nun nʌn wɝ lɛft/', ['noon', 'none']),
+      sentence('We\'re done climbing the dune.', '/wɪr dʌn ˈklaɪmɪŋ ðə dun/', ['done', 'dune']),
     ],
   },
   // ---------------------------------------------------------------- consonants
@@ -155,6 +167,8 @@ const RAW_LESSONS = [
     sentences: [
       sentence('I dare you to go there.', '/aɪ dɛr ju tə ɡoʊ ðɛr/', ['dare', 'there']),
       sentence('Then we went to the den.', '/ðɛn wi wɛnt tə ðə dɛn/', ['then', 'den']),
+      sentence('This breed of dog can\'t breathe well.', '/ðɪs brid əv dɔɡ kænt brið wɛl/', ['breed', 'breathe']),
+      sentence('I loathe lifting this load.', '/aɪ loʊð ˈlɪftɪŋ ðɪs loʊd/', ['loathe', 'load']),
     ],
   },
   {
@@ -169,7 +183,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('This tin is too thin.', '/ðɪs tɪn ɪz tu θɪn/', ['tin', 'thin']),
+      sentence('Our team chose a theme.', '/aʊr tim tʃoʊz ə θim/', ['team', 'theme']),
       sentence('I thought she taught math.', '/aɪ θɔt ʃi tɔt mæθ/', ['thought', 'taught']),
+      sentence('Have faith in your fate.', '/hæv feɪθ ɪn jɚ feɪt/', ['faith', 'fate']),
     ],
   },
   {
@@ -183,6 +199,8 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('I think the sink is broken.', '/aɪ θɪŋk ðə sɪŋk ɪz broʊkən/', ['think', 'sink']),
+      sentence('This thick soup made me sick.', '/ðɪs θɪk sup meɪd mi sɪk/', ['thick', 'sick']),
+      sentence('The best thing is to sing.', '/ðə bɛst θɪŋ ɪz tə sɪŋ/', ['thing', 'sing']),
       sentence('The cat had a mouse in its mouth.', '/ðə kæt hæd ə maʊs ɪn ɪts maʊθ/', ['mouse', 'mouth']),
     ],
   },
@@ -196,8 +214,10 @@ const RAW_LESSONS = [
       pair('worse', '/wɝs/', 'verse', '/vɝs/'),
     ],
     sentences: [
-      sentence('Wine comes from a vine.', '/waɪn kʌmz frəm ə vaɪn/', ['wine', 'vine']),
       sentence('I bought this vest in the west.', '/aɪ bɔt ðɪs vɛst ɪn ðə wɛst/', ['vest', 'west']),
+      sentence('Wine comes from a vine.', '/waɪn kʌmz frəm ə vaɪn/', ['wine', 'vine']),
+      sentence('She began to wail behind her veil.', '/ʃi bɪˈɡæn tə weɪl bɪˈhaɪnd hɚ veɪl/', ['wail', 'veil']),
+      sentence('This verse is worse than the last one.', '/ðɪs vɝs ɪz wɝs ðæn ðə læst wʌn/', ['verse', 'worse']),
     ],
   },
   {
@@ -211,7 +231,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('This berry is very sweet.', '/ðɪs bɛri ɪz vɛri swit/', ['berry', 'very']),
+      sentence('I need a bolt and a nine-volt battery.', '/aɪ nid ə boʊlt ænd ə naɪn voʊlt ˈbætəri/', ['bolt', 'volt']),
       sentence('Vote for the best boat.', '/voʊt fɔr ðə bɛst boʊt/', ['vote', 'boat']),
+      sentence('I bet the vet can help.', '/aɪ bɛt ðə vɛt kæn hɛlp/', ['bet', 'vet']),
     ],
   },
   {
@@ -225,7 +247,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('Turn right at the light.', '/tɝn raɪt æt ðə laɪt/', ['right', 'light']),
+      sentence('The long way is the wrong way.', '/ðə lɔŋ weɪ ɪz ðə rɔŋ weɪ/', ['long', 'wrong']),
       sentence('The glass is on the grass.', '/ðə ɡlæs ɪz ɑn ðə ɡræs/', ['glass', 'grass']),
+      sentence('They pray before they play.', '/ðeɪ preɪ bɪˈfɔr ðeɪ pleɪ/', ['pray', 'play']),
     ],
   },
   {
@@ -240,6 +264,8 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('The witch made a wish.', '/ðə wɪtʃ meɪd ə wɪʃ/', ['witch', 'wish']),
+      sentence('The catch is, they only take cash.', '/ðə kætʃ ɪz ðeɪ ˈoʊnli teɪk kæʃ/', ['catch', 'cash']),
+      sentence('He hurt his shin and his chin.', '/hi hɝt hɪz ʃɪn ænd hɪz tʃɪn/', ['shin', 'chin']),
       sentence('Watch me wash the car.', '/wɑtʃ mi wɑʃ ðə kɑr/', ['watch', 'wash']),
     ],
   },
@@ -254,7 +280,9 @@ const RAW_LESSONS = [
     ],
     sentences: [
       sentence('I want to sell this shell.', '/aɪ wɑnt tə sɛl ðɪs ʃɛl/', ['sell', 'shell']),
+      sentence('Save water when you shave.', '/seɪv ˈwɔtɚ wɛn ju ʃeɪv/', ['save', 'shave']),
       sentence('Sort the short ones.', '/sɔrt ðə ʃɔrt wʌnz/', ['sort', 'short']),
+      sentence('It\'s a shame they look the same.', '/ɪts ə ʃeɪm ðeɪ lʊk ðə seɪm/', ['shame', 'same']),
     ],
   },
 ];
@@ -319,8 +347,9 @@ export function contrastOf(lesson, wordId) { return pairOf(lesson, wordId).find(
 
 export function lessonsForSound(sym) { return LESSONS.filter((l) => l.sounds.includes(sym)); }
 
-// Mistakes in the lists above, e.g. a word used twice (they share one recording)
-// or a sentence that doesn't contain its key words. Empty when all is well.
+// Mistakes in the lists above, e.g. a word used twice (they share one recording),
+// a sentence that doesn't contain its key words, or a pair without a sentence.
+// Empty when all is well.
 export function contentProblems() {
   const problems = [];
   const seen = new Map();
@@ -336,6 +365,9 @@ export function contentProblems() {
         const w = l.words.find((x) => x.id === k);
         if (w && !new RegExp(`\\b${w.text}\\b`, 'i').test(s.text)) problems.push(`${s.id}: "${w.text}" isn't in the sentence`);
       }
+    }
+    for (const p of l.pairs) {
+      if (!l.sentences.some((s) => p.some((w) => w.id === s.keys[0]))) problems.push(`${l.id}: no sentence for ${p[0].text}/${p[1].text}`);
     }
   }
   return problems;
