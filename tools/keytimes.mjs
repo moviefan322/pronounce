@@ -107,5 +107,8 @@ for (const l of LESSONS) {
     out[s.id] = { seconds: +len.toFixed(4), keys };
   }
 }
+// drop sentences that left the lessons or lost their recording (reworded, waiting to be recorded again)
+const current = new Set(LESSONS.flatMap((l) => l.sentences.filter((s) => [s.id, ...s.keys].every(has)).map((s) => s.id)));
+for (const id of Object.keys(out)) if (!current.has(id)) delete out[id];
 writeFileSync(keysFile, JSON.stringify(out, null, 2) + '\n');
 console.log(`wrote ${keysFile}`);

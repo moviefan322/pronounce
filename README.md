@@ -2,7 +2,7 @@
 
 A practice site for the English sound contrasts learners find hardest: vowel pairs (sheep/ship, bad/bed,
 wet/wait, cap/cup, lock/luck, pool/pull, cool/cull) and consonant pairs (there/dare, thin/tin, think/sink,
-west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs, each with a sentence that uses both words.
+west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs, each with a short sentence that uses both words close together ("My dad is dead.").
 Students listen to the teacher, record themselves, and get:
 
 - a **match %**
@@ -31,7 +31,7 @@ computer voice from `audio/computer/<id>.wav`. So recordings can be added a less
      (and makes any that are missing, or remakes any whose text changed: it notes each file's text in
      `audio/computer/texts.json`).
    - `node tools/keytimes.mjs` measures where the key words sit in each recorded sentence and writes
-     `audio/keys.json`. Without it the site still works, but it places the key words less precisely
+     `audio/keys.json` (dropping sentences that are no longer recorded). Without it the site still works, but it places the key words less precisely
      and ignores an outdated `keys.json`.
      It takes about a minute per sentence; `--only=s-bet-vet,s-noon-none` redoes just those sentences.
 6. In `js/content.js` increase `audioVersion` by 1, so browsers fetch the new files.
@@ -46,6 +46,7 @@ Add an entry to `RAW_LESSONS` in `js/content.js`:
   has the first sound. Every word appears only once across all lessons (its id is the word in lower case).
 - `sentences`: one for every pair, made with `sentence(text, ipa, [key1, key2])`. The two keys are the two
   words of the pair, in the order they are spoken, and both must appear in the text. List them in pair order.
+  Keep the two words close, at most two words apart, so students hear the contrast side by side.
 
 The browser console (and `tools/eval.mjs`) reports content mistakes such as a repeated word, a key
 missing from its sentence or a pair without a sentence. Then run `node tools/gen-tts.mjs placeholders` for the computer voices, and record
@@ -88,11 +89,13 @@ Word pairs were picked with these tools: pairs the model can't reliably tell apa
 (below 1 it is marked WEAK) and how often each pair's verdict was right.
 
 Across all 15 lessons (116 words, 58 sentences), with 6 synthetic "student" voices and added room noise, judged
-against the teacher's own recordings, the word verdict was right about 81% of the time and confidently wrong
-about 10%. Sentence key words were right about 71% and wrong about 17%. (With the computer voice as the
-reference it was 83%/8% and 77%/13%: synthetic students sound more like a synthetic teacher.)
-The weakest spots are pool/pull, the b/v pairs, shin/chin, and the sentences for suit/soot, robber/rubber,
-breathe/breed and loathe/load.
+against what the site plays (the teacher's recordings; for the 23 sentences reworded to bring their two words
+together, a computer voice until the teacher records them), the word verdict was right about 80% of the time and
+confidently wrong about 10%. Sentence key words were right about 73% and wrong about 14%. (With the computer
+voice as the only reference, before the rewording, it was 83%/8% and 77%/13%: synthetic students sound more like
+a synthetic teacher.)
+The weakest spots are the b/v pairs, suit/soot, shin/chin, and the sentences for robber/rubber, suit/soot,
+bolt/volt and loathe/load.
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 

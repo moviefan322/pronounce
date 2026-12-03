@@ -18,8 +18,16 @@ export const STUDENT_VOICES = [
   'Sandy (English (US))', 'Shelley (English (US))', 'Grandma (English (US))', 'Grandpa (English (US))',
 ];
 
+// `say` now and then hangs for good: give it a minute, then try again
 function say(voice, text, file, rate) {
-  execFileSync('say', ['-v', voice, '-o', file, '--file-format=WAVE', `--data-format=LEI16@${rate}`, text]);
+  for (let tries = 1; ; tries++) {
+    try {
+      execFileSync('say', ['-v', voice, '-o', file, '--file-format=WAVE', `--data-format=LEI16@${rate}`, text], { timeout: 60000 });
+      return;
+    } catch (e) {
+      if (tries >= 3) throw e;
+    }
+  }
 }
 
 const slug = (v) => v.replace(/[^A-Za-z]+/g, '_').replace(/_+$/, '');
