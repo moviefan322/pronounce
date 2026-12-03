@@ -9,7 +9,7 @@ export const SITE = {
   title: 'Pronunciation Lab',
   accent: 'American English',
   // bump this whenever files in audio/ change, so browsers fetch the new ones
-  audioVersion: 4,
+  audioVersion: 5,
 };
 
 // Mouth tips for each sound that has a lesson.

@@ -33,6 +33,7 @@ computer voice from `audio/computer/<id>.wav`. So recordings can be added a less
    - `node tools/keytimes.mjs` measures where the key words sit in each recorded sentence and writes
      `audio/keys.json`. Without it the site still works, but it places the key words less precisely
      and ignores an outdated `keys.json`.
+     It takes about a minute per sentence; `--only=s-bet-vet,s-noon-none` redoes just those sentences.
 6. In `js/content.js` increase `audioVersion` by 1, so browsers fetch the new files.
 7. Commit and push. GitHub Pages republishes in a minute or two.
 
