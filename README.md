@@ -87,10 +87,12 @@ Word pairs were picked with these tools: pairs the model can't reliably tell apa
 `eval.mjs` also prints, for every pair, how far apart the model hears the teacher's two words
 (below 1 it is marked WEAK) and how often each pair's verdict was right.
 
-Across all 15 lessons, with 6 synthetic "student" voices and added room noise, judged against what the site
-plays (the teacher's recordings where there are some, the computer voice elsewhere), the word verdict was right
-about 83% of the time and confidently wrong about 8%. Sentence key words were right about 77% and wrong about 13%.
-The weakest spots are the /ð/ vs /d/ sentences and pool/pull.
+Across all 15 lessons (116 words, 58 sentences), with 6 synthetic "student" voices and added room noise, judged
+against the teacher's own recordings, the word verdict was right about 81% of the time and confidently wrong
+about 10%. Sentence key words were right about 71% and wrong about 17%. (With the computer voice as the
+reference it was 83%/8% and 77%/13%: synthetic students sound more like a synthetic teacher.)
+The weakest spots are pool/pull, the b/v pairs, shin/chin, and the sentences for suit/soot, robber/rubber,
+breathe/breed and loathe/load.
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 
