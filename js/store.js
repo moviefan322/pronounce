@@ -27,12 +27,21 @@ async function tx(mode, fn) {
   });
 }
 
+// Each take remembers the text it was recorded for, so a sentence reworded since
+// then doesn't count as recorded. Takes saved before this have no text yet: the
+// Teacher studio settles that once (setTakeText).
 export const getTake = (id) => tx('readonly', (s) => s.get(id)).catch(() => null);
-export const putTake = (id, wav) => tx('readwrite', (s) => s.put({ wav, at: Date.now() }, id));
-export const deleteTake = (id) => tx('readwrite', (s) => s.delete(id));
-export async function allTakeIds() {
-  try { return await tx('readonly', (s) => s.getAllKeys()); } catch { return []; }
+export const putTake = (id, wav, text) => tx('readwrite', (s) => s.put({ wav, at: Date.now(), text }, id));
+export async function setTakeText(id, text) {
+  const t = await getTake(id);
+  if (t) await tx('readwrite', (s) => s.put({ ...t, text }, id));
 }
+// The take of this exact text, or null.
+export async function currentTake(id, text) {
+  const t = await getTake(id);
+  return t && t.text === text ? t : null;
+}
+export const deleteTake = (id) => tx('readwrite', (s) => s.delete(id));
 
 export function useMyRecordings() {
   try { return localStorage.getItem(PREVIEW_KEY) === '1'; } catch { return false; }

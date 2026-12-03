@@ -9,7 +9,7 @@ export const SITE = {
   title: 'Pronunciation Lab',
   accent: 'American English',
   // bump this whenever files in audio/ change, so browsers fetch the new ones
-  audioVersion: 6,
+  audioVersion: 7,
 };
 
 // Mouth tips for each sound that has a lesson.
@@ -225,13 +225,13 @@ const RAW_LESSONS = [
     hint: '/b/ uses both lips. /v/ uses your top teeth on your bottom lip, and you can hold it.',
     pairs: [
       pair('berry', '/bɛri/', 'very', '/vɛri/'),
-      pair('bolt', '/boʊlt/', 'volt', '/voʊlt/'),
+      pair('bent', '/bɛnt/', 'vent', '/vɛnt/'),
       pair('boat', '/boʊt/', 'vote', '/voʊt/'),
       pair('bet', '/bɛt/', 'vet', '/vɛt/'),
     ],
     sentences: [
       sentence('This berry is very sweet.', '/ðɪs bɛri ɪz vɛri swit/', ['berry', 'very']),
-      sentence('I need a bolt and a nine-volt battery.', '/aɪ nid ə boʊlt ænd ə naɪn voʊlt ˈbætəri/', ['bolt', 'volt']),
+      sentence('Fix the bent vent.', '/fɪks ðə bɛnt vɛnt/', ['bent', 'vent']),
       sentence('Vote for this boat.', '/voʊt fɔr ðɪs boʊt/', ['vote', 'boat']),
       sentence('I bet the vet can help.', '/aɪ bɛt ðə vɛt kæn hɛlp/', ['bet', 'vet']),
     ],

@@ -20,12 +20,15 @@ Every word and sentence plays the teacher's recording `audio/<id>.wav` if there 
 computer voice from `audio/computer/<id>.wav`. So recordings can be added a lesson or two at a time.
 
 1. Open the site and go to **Teacher studio** (link at the bottom of every page).
-   Each lesson shows how many of its items are recorded.
-2. Record the words and sentences of a lesson or two. Takes are trimmed and levelled automatically.
+   Recordings already on the site count as done, so it shows only what still needs recording
+   (a new or reworded sentence, say). Each take remembers its text, so a take of an older wording
+   is flagged instead of counted.
+2. Record what's missing, a lesson or two at a time if you like. Takes are trimmed and levelled automatically.
 3. Optional: tick **Use my recordings on this device**, then open a lesson to try it as a student.
    **Check my recordings** confirms the word checker can tell the two words of each pair apart, and lets you
    listen to where it found the key words inside each sentence.
-4. **Download recordings (.zip)**. Unzip it into `audio/`, replacing files with the same name.
+4. **Download recordings (.zip)**: just what was recorded on that device and isn't on the site yet.
+   Unzip it into `audio/`, replacing files with the same name.
 5. After `npm install`:
    - `node tools/gen-tts.mjs placeholders` removes the computer-voice files you have now replaced
      (and makes any that are missing, or remakes any whose text changed: it notes each file's text in
@@ -94,8 +97,8 @@ together, a computer voice until the teacher records them), the word verdict was
 confidently wrong about 10%. Sentence key words were right about 73% and wrong about 14%. (With the computer
 voice as the only reference, before the rewording, it was 83%/8% and 77%/13%: synthetic students sound more like
 a synthetic teacher.)
-The weakest spots are the b/v pairs, suit/soot, shin/chin, and the sentences for robber/rubber, suit/soot,
-bolt/volt and loathe/load.
+The weakest spots are the b/v pairs, suit/soot, shin/chin, and the sentences for robber/rubber, suit/soot
+and loathe/load. (bolt/volt was swapped for bent/vent after this was measured.)
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 

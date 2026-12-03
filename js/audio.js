@@ -1,8 +1,8 @@
 // Playback, and loading the teacher's reference recordings.
-import { SITE } from './content.js';
+import { SITE, LESSONS } from './content.js';
 import { decodeWav } from './wav.js';
 import { SR, resample } from './dsp.js';
-import { getTake, useMyRecordings } from './store.js';
+import { currentTake, useMyRecordings } from './store.js';
 
 let ctx = null;
 export function audioCtx() {
@@ -51,15 +51,20 @@ export async function playSequence(clips, gap = 0.4) {
   }
 }
 
+// the current text of each word and sentence, by id
+let texts = null;
+const textOf = (id) => (texts = texts || new Map(LESSONS.flatMap((l) => [...l.words, ...l.sentences]).map((x) => [x.id, x.text]))).get(id);
+
 // The reference recording for an item: the teacher's own (audio/<id>.wav) or,
 // until there is one, a computer voice (audio/computer/<id>.wav). In the Teacher
-// studio's preview mode, the teacher's takes on this device come first.
+// studio's preview mode, the teacher's takes on this device come first (not one of
+// an older wording of the sentence).
 // Returns { samples, rate, x16, mine, computer }: x16 is the 16 kHz copy used for
 // scoring, `mine` says it came from this device, `computer` that it's the stand-in.
 export async function loadReference(id) {
   let buf = null, mine = false, computer = false;
   if (useMyRecordings()) {
-    const take = await getTake(id);
+    const take = await currentTake(id, textOf(id));
     if (take) { buf = take.wav; mine = true; }
   }
   if (!buf) {
