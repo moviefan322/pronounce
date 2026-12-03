@@ -2,7 +2,7 @@ import { SITE, LESSONS, SOUNDS, VOWELS, DIPHTHONGS, CONSONANTS, lessonById, less
 import { LessonEngine } from './engine.js';
 import { SR, resample } from './dsp.js';
 import { decodeWav } from './wav.js';
-import { unlock, stopAll, playSequence, loadReference } from './audio.js';
+import { unlock, stopAll, playSequence, loadReference, loadKeyTimes } from './audio.js';
 import { Mic, GATE } from './recorder.js';
 import { loadAsr, onAsrState } from './asr-client.js';
 import { h, ICON, iconButton, matchRing, drawOverlay } from './ui.js';
@@ -41,6 +41,7 @@ function lessonData(lesson) {
       try { d.engine.setTeacherAudio(id, r.x16); } catch (err) { console.warn(err); }
     }
     d.engine.prepare();
+    d.engine.useKeyTimes(await loadKeyTimes());
   })();
   d.checker = d.ready
     .then(() => loadAsr())

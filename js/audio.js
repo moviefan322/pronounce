@@ -67,3 +67,13 @@ export async function loadReference(id) {
   const { samples, rate } = decodeWav(buf);
   return { samples, rate, x16: resample(samples, rate, SR), mine };
 }
+
+// Where the key words sit in the teacher's sentences (audio/keys.json, made by
+// tools/keytimes.mjs). Optional: without it the site estimates the positions itself.
+let keyTimes = null;
+export function loadKeyTimes() {
+  keyTimes = keyTimes || fetch(`audio/keys.json?v=${SITE.audioVersion}`)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  return keyTimes;
+}

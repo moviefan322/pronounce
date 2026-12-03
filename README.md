@@ -20,8 +20,11 @@ Everything runs in the student's browser. Recordings never leave the device, and
    **Check this pair** confirms the word checker can tell your two words apart, and lets you
    listen to where it found the key words inside each sentence.
 4. **Download recordings (.zip)**. Unzip it and replace the files in `audio/`.
-5. In `js/content.js` set `placeholderAudio: false` and increase `audioVersion` by 1.
-6. Commit and push. GitHub Pages republishes in a minute or two.
+5. Run `node tools/keytimes.mjs` (after `npm install`). It measures where the key words sit in each
+   sentence and writes `audio/keys.json`. Without it the site still works, but it places the key
+   words less precisely and ignores an outdated `keys.json`.
+6. In `js/content.js` set `placeholderAudio: false` and increase `audioVersion` by 1.
+7. Commit and push. GitHub Pages republishes in a minute or two.
 
 ## Adding a lesson
 
@@ -38,6 +41,11 @@ mouth tips in `SOUNDS`), then record its audio in the Teacher studio.
 
 The match % is 60% vowel verdict, 25% clarity and 15% overlay shape for words. For sentences it is 55%, 20% and 25%.
 Sentence key words are cut out of the student's recording at the spot that lines up with the teacher's, then checked one by one.
+Where the key words sit in the teacher's own sentences comes from `audio/keys.json` (see above).
+
+Stray noises before and after speech are ignored: the mic settling, clicks, breaths.
+A separate stretch at either end is dropped when it is far quieter than the speech or has no voice pitch.
+This applies to student recordings and to the Teacher studio's trimming.
 
 `sw.js` makes the page cross-origin isolated, so the model can use several CPU cores (about 2.5x faster).
 GitHub Pages can't send those headers itself.
@@ -48,11 +56,16 @@ GitHub Pages can't send those headers itself.
 npm install
 node tools/gen-tts.mjs testset /tmp/pl-tts      # synthetic voices via macOS `say`
 node tools/eval.mjs /tmp/pl-tts --noisy         # verdict accuracy and match % spread
+node tools/eval.mjs /tmp/pl-tts --noisy --teacher=audio   # same, against the real teacher recordings
 ```
 
 With 13 synthetic "student" voices and added room noise, the word verdict was right about 80% of the time
 and confidently wrong about 14%. Sentence key words were right about 71% of the time, confidently wrong about 9%,
-and "in between" the rest. Real voices against a real teacher should do better than old robot voices, but this
-is a practice aid, not an exam.
+and "in between" the rest.
+
+Against the real teacher recordings (`--teacher=audio`), the same synthetic students got the word verdict right
+73% of the time and confidently wrong 12.5%. Sentence key words were right 72% and wrong 9%.
+The students here are computer voices; how real students fare hasn't been measured.
+This is a practice aid, not an exam.
 
 `node tools/gen-tts.mjs placeholders` regenerates the stand-in computer-voice audio.

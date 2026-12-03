@@ -1,10 +1,16 @@
 // End-to-end check of the scoring engine on synthetic voices.
 //   node tools/gen-tts.mjs testset <dir>        (once, makes the voices)
-//   node tools/eval.mjs <dir> [--noisy] [--voices=A,B] [--verbose]
+//   node tools/eval.mjs <dir> [--noisy] [--voices=A,B] [--teacher=audio] [--verbose]
 // One voice plays the teacher; the others play students who say either the right
 // word or its minimal-pair partner. Prints how often the verdict is right and
 // how the match % spreads for right and wrong answers.
+// --teacher=<folder of <id>.wav files> uses real teacher recordings instead
+// (e.g. --teacher=audio for the ones the site uses).
 import * as T from '@huggingface/transformers';
+import { readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { decodeWav } from '../js/wav.js';
+import { SR, resample } from '../js/dsp.js';
 import { loadModel, localChooser } from '../js/asr.js';
 import { LessonEngine } from '../js/engine.js';
 import { LESSONS } from '../js/content.js';
@@ -12,18 +18,26 @@ import { STUDENT_VOICES, TEACHER_VOICE, testUtterances } from './gen-tts.mjs';
 import { loadRaw } from './testkit.mjs';
 
 const dir = process.argv[2];
-if (!dir) { console.error('usage: node tools/eval.mjs <ttsDir> [--noisy] [--voices=A,B] [--verbose]'); process.exit(1); }
+if (!dir) { console.error('usage: node tools/eval.mjs <ttsDir> [--noisy] [--voices=A,B] [--teacher=dir] [--verbose]'); process.exit(1); }
 const noisy = process.argv.includes('--noisy');
 const verbose = process.argv.includes('--verbose');
 const voicesArg = process.argv.find((a) => a.startsWith('--voices='));
 const VOICES = voicesArg ? voicesArg.slice(9).split(',') : STUDENT_VOICES;
+const teacherDir = process.argv.find((a) => a.startsWith('--teacher='))?.slice(10);
+const teacherAudio = (id) => {
+  if (!teacherDir) return loadRaw(dir, TEACHER_VOICE, id, false);
+  const { samples, rate } = decodeWav(readFileSync(join(teacherDir, `${id}.wav`)).buffer);
+  return resample(samples, rate, SR);
+};
+const keyTimes = teacherDir && existsSync(join(teacherDir, 'keys.json')) ? JSON.parse(readFileSync(join(teacherDir, 'keys.json'), 'utf8')) : null;
 
 const asr = localChooser(await loadModel(T));
 const engines = {};
 for (const l of LESSONS) {
   const e = new LessonEngine(l);
-  for (const it of [...l.words, ...l.sentences]) e.setTeacherAudio(it.id, loadRaw(dir, TEACHER_VOICE, it.id, false));
+  for (const it of [...l.words, ...l.sentences]) e.setTeacherAudio(it.id, teacherAudio(it.id));
   e.prepare();
+  e.useKeyTimes(keyTimes);
   await e.calibrate(asr);
   engines[l.id] = e;
   const w = e.anchors.word;

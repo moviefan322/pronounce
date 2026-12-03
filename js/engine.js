@@ -20,6 +20,16 @@ function cut(x, a, [f0, f1]) {
   return x.subarray(Math.max(0, frameToSample(a, f0) - PAD), Math.min(x.length, frameToSample(a, f1 - 1) + 400 + PAD));
 }
 
+// The analysed frames [f0, f1) that cover samples [s0, s1): the inverse of cut().
+function framesBetween(a, s0, s1) {
+  const n = a.keep.length;
+  let f0 = 0;
+  while (f0 < n - 1 && frameToSample(a, f0) < s0) f0++;
+  let f1 = f0 + 1;
+  while (f1 < n && frameToSample(a, f1) + 400 <= s1) f1++;
+  return [f0, f1];
+}
+
 // How the model hears the teacher saying A and B (the two ends of the scale).
 function makeAnchor(onA, onB) {
   const spread = onA.d - onB.d;
@@ -66,6 +76,18 @@ export class LessonEngine {
       const r = this.ref[s.id];
       if (!r || s.keys.some((k) => !this.ref[k])) continue;
       r.ranges = locateWords(r.a, s.keys.map((k) => this.ref[k].a));
+    }
+  }
+
+  // Key-word positions measured ahead of time with the speech model
+  // (audio/keys.json, made by tools/keytimes.mjs). They replace the estimate from
+  // prepare(), but only for the very recording they were measured on (same length).
+  useKeyTimes(table) {
+    for (const s of this.lesson.sentences) {
+      const r = this.ref[s.id], t = table && table[s.id];
+      if (!r || !t || !Array.isArray(t.keys) || t.keys.length !== s.keys.length) continue;
+      if (Math.abs(t.seconds - r.x.length / SR) > 0.005) continue;
+      r.ranges = t.keys.map(([t0, t1]) => framesBetween(r.a, t0 * SR, t1 * SR));
     }
   }
 

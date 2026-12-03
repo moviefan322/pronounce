@@ -7,9 +7,9 @@ export const SITE = {
   accent: 'American English',
   // true while the reference audio is a computer voice. Set to false once the
   // teacher's own recordings are in audio/.
-  placeholderAudio: true,
+  placeholderAudio: false,
   // bump this whenever files in audio/ change, so browsers fetch the new ones
-  audioVersion: 1,
+  audioVersion: 2,
 };
 
 // Mouth tips for each sound that has a lesson.

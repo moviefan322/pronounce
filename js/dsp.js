@@ -101,9 +101,10 @@ const fft = (() => {
 
 function frameCount(len) { return Math.max(1, Math.floor((len - FRAME) / HOP) + 1); }
 
-// Loudness (dB) of each 10 ms frame, on a pre-emphasised signal so that quiet
-// consonants like /s/ are not mistaken for silence.
-export function frameDb(x) {
+// Loudness (dB) of each 10 ms frame. By default on a pre-emphasised signal so
+// that quiet consonants like /s/ are not mistaken for silence; pre = 0 gives
+// plain loudness.
+export function frameDb(x, pre = 0.97) {
   const n = frameCount(x.length);
   const out = new Float32Array(n);
   for (let f = 0; f < n; f++) {
@@ -113,7 +114,7 @@ export function frameDb(x) {
       const k = o + i;
       const cur = k < x.length ? x[k] : 0;
       const prev = k > 0 && k - 1 < x.length ? x[k - 1] : 0;
-      const v = cur - 0.97 * prev;
+      const v = cur - pre * prev;
       e += v * v;
     }
     out[f] = 10 * Math.log10(e / FRAME + 1e-12);
@@ -149,6 +150,49 @@ function percentile(arr, q) {
   return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * (s.length - 1))))];
 }
 
+// How many frames in [f0, f1) have a voice in them: a clear repeating pitch
+// between 80 and 500 Hz. Clicks, breaths and rustling have none. Stops counting at `need`.
+function voicedFrames(x, f0, f1, need) {
+  const W = 480, minLag = 32, maxLag = 200;
+  const y = new Float32Array(W + maxLag);
+  let n = 0;
+  for (let f = f0; f < f1 && n < need; f++) {
+    const o = f * HOP;
+    if (o + y.length > x.length) break;
+    for (let i = 0; i < y.length; i++) y[i] = x[o + i] - 0.97 * (o + i > 0 ? x[o + i - 1] : 0);
+    let e0 = 0, eL = 0;
+    for (let i = 0; i < W; i++) { e0 += y[i] * y[i]; eL += y[i + minLag] * y[i + minLag]; }
+    let best = 0;
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      let c = 0;
+      for (let i = 0; i < W; i++) c += y[i] * y[i + lag];
+      best = Math.max(best, c / Math.sqrt(e0 * eL + 1e-20));
+      if (lag < maxLag) eL += y[lag + W] * y[lag + W] - y[lag] * y[lag];
+    }
+    if (best > 0.6) n++;
+  }
+  return n;
+}
+
+// Drops stray noises before and after the speech: the mic settling, a click, a
+// breath, someone talking far away. A stretch counts as stray if it is much
+// quieter than the speech or has no voice in it; the loudest stretch never is.
+// Strays before the first real stretch go. After the last one, a bit that
+// follows within 0.15 s stays (the release of a final consonant, "ba-d"); from
+// the first one set apart by a longer pause, the rest goes.
+function dropStrays(x, parts) {
+  if (parts.length < 2) return;
+  const plain = frameDb(x, 0);
+  for (const p of parts) { p.loud = -Infinity; for (let f = p.s; f < p.e; f++) p.loud = Math.max(p.loud, plain[f]); }
+  const top = Math.max(...parts.map((p) => p.loud));
+  const real = parts.map((p) => p.loud === top || (p.loud >= top - 20 && (p.loud >= top - 6 || voicedFrames(x, p.s, p.e, 3) >= 3)));
+  const first = real.indexOf(true);
+  let end = real.lastIndexOf(true) + 1;
+  while (end < parts.length && parts[end].s - parts[end - 1].e < 15) end++;
+  parts.splice(end);
+  parts.splice(0, first);
+}
+
 // Finds the speech in a recording. Returns sample offsets, or null if it is all silence.
 export function findSpeech(x) {
   if (x.length < FRAME * 3) return null;
@@ -157,19 +201,22 @@ export function findSpeech(x) {
   const floor = percentile(db, 0.1);
   if (peak < -65 || peak - floor < 6) return null;
   const thr = Math.min(Math.max(peak - 40, floor + 9), peak - 26);
-  const run = 3;
-  let first = -1, last = -1;
-  for (let i = 0; i + run <= db.length; i++) {
-    let ok = true;
-    for (let k = 0; k < run; k++) if (db[i + k] < thr) { ok = false; break; }
-    if (ok) { first = i; break; }
+  // stretches of 3+ frames above the threshold; gaps under 0.1 s are joined
+  const parts = [];
+  for (let i = 0; i < db.length;) {
+    if (db[i] < thr) { i++; continue; }
+    let j = i;
+    while (j < db.length && db[j] >= thr) j++;
+    if (j - i >= 3) {
+      const prev = parts.at(-1);
+      if (prev && i - prev.e < 10) prev.e = j; else parts.push({ s: i, e: j });
+    }
+    i = j;
   }
-  for (let i = db.length - run; i >= 0; i--) {
-    let ok = true;
-    for (let k = 0; k < run; k++) if (db[i + k] < thr) { ok = false; break; }
-    if (ok) { last = i + run - 1; break; }
-  }
-  if (first < 0 || last - first < 8) return null;   // under ~0.1 s: a click, not speech
+  if (!parts.length) return null;
+  dropStrays(x, parts);
+  const first = parts[0].s, last = parts.at(-1).e - 1;
+  if (last - first < 8) return null;   // under ~0.1 s: a click, not speech
   const start = Math.max(0, (first - 4) * HOP);
   const end = Math.min(x.length, (last + 6) * HOP + FRAME);
   return { start, end, thr, floor, peak };
