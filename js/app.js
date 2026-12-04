@@ -1,4 +1,4 @@
-import { SITE, LESSONS, SOUNDS, VOWELS, DIPHTHONGS, CONSONANTS, ALIASES, lessonById, lessonsForSound } from './content.js';
+import { SITE, LESSONS, SOUNDS, VOWELS, DIPHTHONGS, CONSONANTS, ALIASES, lessonById, lessonsForSound, ipaOf } from './content.js';
 import { LessonEngine } from './engine.js';
 import { SR, resample } from './dsp.js';
 import { decodeWav } from './wav.js';
@@ -101,13 +101,13 @@ function renderHome() {
         h('div', { class: 'lesson-grid' }, LESSONS.filter((l) => l.group === group).map((l) =>
           h('a', { class: 'lesson-card', href: `#/lesson/${l.id}` },
             h('div', { class: 'lc-words' }, l.pairs[0][0].text, h('span', { class: 'vs' }, 'vs'), l.pairs[0][1].text),
-            h('div', { class: 'lc-ipa' }, `/${l.sounds[0]}/ vs /${l.sounds[1]}/`),
+            h('div', { class: 'lc-ipa' }, `${ipaOf(l.sounds[0])} vs ${ipaOf(l.sounds[1])}`),
             h('div', { class: 'lc-hint' }, l.hint),
             h('div', { class: 'lc-more' }, `Also: ${l.pairs.slice(1).map(([a, b]) => `${a.text}/${b.text}`).join(', ')}`))))]),
     ),
     h('section', null,
       h('h2', null, 'The sounds of American English'),
-      h('p', { class: 'muted' }, 'Highlighted sounds have practice lessons. Tap one to start. More are coming.'),
+      h('p', { class: 'muted' }, 'Every sound has a practice lesson. Tap one to start.'),
       h('h3', null, 'Vowels'),
       h('div', { class: 'chart-wrap' },
         h('div', { class: 'axis-top' }, h('span', null, 'front'), h('span', null, 'central'), h('span', null, 'back')),
@@ -165,11 +165,11 @@ function renderLesson(lesson, startId) {
     h('a', { href: '#/', class: 'back' }, '← All sounds'),
     notice,
     h('h1', { class: 'lesson-title' }, A.text, h('span', { class: 'vs' }, 'vs'), B.text),
-    h('p', { class: 'lesson-sub' }, `/${lesson.sounds[0]}/ vs /${lesson.sounds[1]}/ · ${lesson.pairs.length} word pairs`),
+    h('p', { class: 'lesson-sub' }, `${ipaOf(lesson.sounds[0])} vs ${ipaOf(lesson.sounds[1])} · ${lesson.pairs.length} word pairs`),
     h('div', { class: 'sound-pair' }, lesson.sounds.map((sym) => {
       const w = lesson.words.find((x) => x.sound === sym);
       return h('div', { class: 'sound-card' },
-        h('div', { class: 'sc-sym' }, `/${sym}/`),
+        h('div', { class: 'sc-sym' }, ipaOf(sym)),
         h('div', { class: 'sc-name' }, `${SOUNDS[sym].label} · as in “${w.text}”`),
         h('p', { class: 'sc-tip' }, SOUNDS[sym].tip));
     })),
@@ -306,7 +306,7 @@ function showResult(box, lesson, item, d, res, rec) {
         h('span', { class: 'end' }, w.word),
         h('div', { class: 'track' }, h('div', { class: 'marker', style: `left:${(pos * 100).toFixed(1)}%` })),
         h('span', { class: 'end' }, w.other)),
-      w.verdict !== 'target' ? h('p', { class: 'tip' }, `Tip for /${soundOf(w.word)}/: ${SOUNDS[soundOf(w.word)].tip}`) : null);
+      w.verdict !== 'target' ? h('p', { class: 'tip' }, `Tip for ${ipaOf(soundOf(w.word))}: ${SOUNDS[soundOf(w.word)].tip}`) : null);
   });
 
   const canvas = h('canvas', { class: 'overlay', role: 'img', 'aria-label': 'Your loudness curve drawn over your teacher\'s' });

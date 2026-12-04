@@ -1,6 +1,6 @@
 // Teacher studio: record the reference audio for every word and sentence,
 // check it, preview it as a student would, and download it as a .zip.
-import { LESSONS, SITE } from './content.js';
+import { LESSONS, SITE, ipaOf } from './content.js';
 import { SR, resample, findSpeech, frameToSample } from './dsp.js';
 import { encodeWav, decodeWav } from './wav.js';
 import { unlock, stopAll, playSamples, playSequence, audioCtx, loadReference, loadKeyTimes } from './audio.js';
@@ -75,7 +75,7 @@ export function renderTeacher(app, { mic, forgetLessons, onLeave }) {
     const count = h('span', { class: 'pill' });
     const box = h('details', { class: 'studio-lesson' },
       h('summary', { class: 'studio-head' },
-        h('h2', null, lesson.title, h('span', { class: 'muted small' }, ` /${lesson.sounds[0]}/ vs /${lesson.sounds[1]}/`)), count),
+        h('h2', null, lesson.title, h('span', { class: 'muted small' }, ` ${ipaOf(lesson.sounds[0])} vs ${ipaOf(lesson.sounds[1])}`)), count),
       h('div', { class: 'row' }, checkBtn), list, checkOut);
     app.append(box);
     const sec = { lesson, box, count, rows: [] };

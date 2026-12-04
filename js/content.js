@@ -35,7 +35,31 @@ export const SOUNDS = {
   'tʃ': { label: 'ch', example: 'witch', tip: 'Block the air with your tongue like /t/, then let it out as "sh": one short burst.' },
   'l': { label: 'l', example: 'light', tip: 'Press your tongue tip on the ridge behind your top teeth and let the sound flow around it.' },
   'r': { label: 'r', example: 'right', tip: 'Pull your tongue back and up without touching anything. Lips a little round.' },
+  'ɔ': { label: 'aw', example: 'caught', tip: 'Jaw open, lips a little round: "aw". It holds still and doesn\'t glide. (Many Americans say it like the /ɑ/ in "hot".)' },
+  'oʊ': { label: 'long o', example: 'coat', tip: 'Start with round lips and round them more as you go: "oh-oo". It glides.' },
+  'aɪ': { label: 'long i', example: 'tie', tip: 'Start with your jaw open at "ah" and glide up to "ee". Your lips stay unrounded.' },
+  'ɔɪ': { label: 'oy', example: 'toy', tip: 'Start with round lips at "aw" and glide up to "ee", unrounding your lips as you go.' },
+  'aʊ': { label: 'ow', example: 'shout', tip: 'Start at "ah" with your jaw open and glide to "oo", rounding your lips at the end.' },
+  'ɝ': { label: 'er', example: 'work', tip: 'Pull your tongue back and up as for /r/ and hold it through the whole vowel. Jaw only half open.' },
+  'ə': { label: 'schwa', example: 'support', tip: 'A very short, weak "uh" with a relaxed mouth. Say it, but don\'t stress it.' },
+  'no-ə': { label: 'no vowel', ipa: 'no vowel', example: 'sport', tip: 'Go straight from the first consonant to the next one ("sp", "tr", "pr"), with no vowel between them.' },
+  'p': { label: 'p', example: 'pig', tip: 'Close your lips, then pop them open with a puff of air and no voice. Hold your hand in front of your mouth to feel the puff.' },
+  'k': { label: 'k', example: 'cold', tip: 'Lift the back of your tongue to block the air, then let it go with a puff of air and no voice.' },
+  'g': { label: 'g', example: 'gold', tip: 'The same place as /k/, the back of your tongue, but with your voice on and no puff of air.' },
+  'z': { label: 'z', example: 'fuzzy', tip: 'The same tongue position as /s/, with your voice on: a buzz you can feel in your throat. At the end of a word, the vowel before /z/ is a little longer.' },
+  'ʒ': { label: 'zh', example: 'seizure', tip: 'Like "sh", but with your voice on: lips round, tongue pulled back, and a buzz. As in "vision" and "usually".' },
+  'h': { label: 'h', example: 'heat', tip: 'A breath of air through an open mouth just before the vowel, like fogging a mirror. No scraping in your throat.' },
+  'no-h': { label: 'no h', ipa: 'no /h/', example: 'eat', tip: 'Start right on the vowel, with no breath before it.' },
+  'dʒ': { label: 'j', example: 'jet', tip: 'Touch the ridge behind your top teeth with your tongue, then let go with a buzz: "d" and "zh" as one sound.' },
+  'j': { label: 'y', example: 'yet', tip: 'Raise your tongue toward the roof of your mouth without touching it: a quick "ee" that slides into the vowel.' },
+  'm': { label: 'm', example: 'gum', tip: 'Close your lips and hum. At the end of a word, keep them closed until the sound stops.' },
+  'n': { label: 'n', example: 'gun', tip: 'Lips open, tongue tip on the ridge behind your top teeth, and hum through your nose.' },
+  'ŋ': { label: 'ng', example: 'king', tip: 'Lift the back of your tongue as for /g/ and hum through your nose. Keep the tip down, and don\'t add a /g/ after it.' },
+  'f': { label: 'f', example: 'fast', tip: 'Top teeth lightly on your bottom lip, and blow. No voice, and your lips never close.' },
 };
+
+// How a sound is written on the page: /h/, or "no /h/" for the side of a lesson that has no sound there.
+export const ipaOf = (sym) => SOUNDS[sym]?.ipa || `/${sym}/`;
 
 // [word with the lesson's first sound, IPA, word with the second sound, IPA]
 const pair = (a, aIpa, b, bIpa) => [{ text: a, ipa: aIpa }, { text: b, ipa: bIpa }];
@@ -151,6 +175,89 @@ const RAW_LESSONS = [
       sentence('When it\'s cool, they cull the herd.', '/wɛn ɪts kul ðeɪ kʌl ðə hɝd/', ['cool', 'cull']),
       sentence('By noon, none were left.', '/baɪ nun nʌn wɝ lɛft/', ['noon', 'none']),
       sentence('We\'re done climbing the dune.', '/wɪr dʌn ˈklaɪmɪŋ ðə dun/', ['done', 'dune']),
+    ],
+  },
+  {
+    id: 'caught-coat', group: 'vowel', sounds: ['ɔ', 'oʊ'],
+    hint: '/ɔ/ holds still with an open jaw: "aw". /oʊ/ glides, and your lips round more as you go: "oh-oo".',
+    pairs: [
+      pair('caught', '/kɔt/', 'coat', '/koʊt/'),
+      pair('cost', '/kɔst/', 'coast', '/koʊst/'),
+      pair('lawn', '/lɔn/', 'loan', '/loʊn/'),
+      pair('hall', '/hɔl/', 'hole', '/hoʊl/'),
+    ],
+    sentences: [
+      sentence('I caught my coat on a nail.', '/aɪ kɔt maɪ koʊt ɑn ə neɪl/', ['caught', 'coat']),
+      sentence('A trip to the coast can cost a lot.', '/ə trɪp tə ðə koʊst kən kɔst ə lɑt/', ['coast', 'cost']),
+      sentence('I need a loan for the lawn.', '/aɪ nid ə loʊn fɚ ðə lɔn/', ['loan', 'lawn']),
+      sentence('There\'s a hole in the hall.', '/ðɛrz ə hoʊl ɪn ðə hɔl/', ['hole', 'hall']),
+    ],
+  },
+  {
+    id: 'work-walk', group: 'vowel', sounds: ['ɝ', 'ɔ'],
+    hint: 'For /ɝ/ ("er") your tongue pulls back like /r/ from the start of the vowel. For /ɔ/ your jaw opens first ("aw"), and any r comes after it.',
+    pairs: [
+      pair('work', '/wɝk/', 'walk', '/wɔk/'),
+      pair('turn', '/tɝn/', 'torn', '/tɔrn/'),
+      pair('burn', '/bɝn/', 'born', '/bɔrn/'),
+      pair('firm', '/fɝm/', 'form', '/fɔrm/'),
+    ],
+    sentences: [
+      sentence('I walk to work.', '/aɪ wɔk tə wɝk/', ['walk', 'work']),
+      sentence('Turn the torn page.', '/tɝn ðə tɔrn peɪdʒ/', ['turn', 'torn']),
+      sentence('He was born with a burn.', '/hi wəz bɔrn wɪð ə bɝn/', ['born', 'burn']),
+      sentence('The firm sent a form.', '/ðə fɝm sɛnt ə fɔrm/', ['firm', 'form']),
+    ],
+  },
+  {
+    // Schwa has almost no minimal pairs of its own, so this lesson is about keeping it versus
+    // dropping it (or adding a vowel to a cluster that has none).
+    id: 'support-sport', group: 'vowel', sounds: ['ə', 'no-ə'],
+    hint: '"support" has a short, weak /ə/ between the s and the p. In "sport" the two go straight together. Don\'t add a vowel to "sport", and don\'t drop it from "support".',
+    pairs: [
+      pair('support', '/səˈpɔrt/', 'sport', '/spɔrt/'),
+      pair('terrain', '/təˈreɪn/', 'train', '/treɪn/'),
+      pair('parade', '/pəˈreɪd/', 'prayed', '/preɪd/'),
+      pair('polite', '/pəˈlaɪt/', 'plight', '/plaɪt/'),
+    ],
+    sentences: [
+      sentence('Support the sport.', '/səˈpɔrt ðə spɔrt/', ['support', 'sport']),
+      sentence('A train on this terrain.', '/ə treɪn ɑn ðɪs təˈreɪn/', ['train', 'terrain']),
+      sentence('They prayed at the parade.', '/ðeɪ preɪd æt ðə pəˈreɪd/', ['prayed', 'parade']),
+      sentence('Be polite about their plight.', '/bi pəˈlaɪt əˈbaʊt ðɛr plaɪt/', ['polite', 'plight']),
+    ],
+  },
+  {
+    id: 'tie-toy', group: 'vowel', sounds: ['aɪ', 'ɔɪ'],
+    hint: 'Both glide up to "ee". /aɪ/ starts open, at "ah". /ɔɪ/ starts with round lips, at "aw".',
+    pairs: [
+      pair('tie', '/taɪ/', 'toy', '/tɔɪ/'),
+      pair('buy', '/baɪ/', 'boy', '/bɔɪ/'),
+      pair('pint', '/paɪnt/', 'point', '/pɔɪnt/'),
+      pair('file', '/faɪl/', 'foil', '/fɔɪl/'),
+    ],
+    sentences: [
+      sentence('Tie up the toy.', '/taɪ ʌp ðə tɔɪ/', ['tie', 'toy']),
+      sentence('Buy the boy a book.', '/baɪ ðə bɔɪ ə bʊk/', ['buy', 'boy']),
+      sentence('Point to the pint.', '/pɔɪnt tə ðə paɪnt/', ['point', 'pint']),
+      sentence('Wrap the file in foil.', '/ræp ðə faɪl ɪn fɔɪl/', ['file', 'foil']),
+    ],
+  },
+  {
+    id: 'shout-shot', group: 'vowel', sounds: ['aʊ', 'ɑ'],
+    hint: '/aʊ/ glides from "ah" to "oo", and your lips round at the end. /ɑ/ stays open: just "ah".',
+    // now/no, town/tone and couch/coach (/aʊ/ vs /oʊ/) were tried too: the speech model mixed them up more often
+    pairs: [
+      pair('shout', '/ʃaʊt/', 'shot', '/ʃɑt/'),
+      pair('found', '/faʊnd/', 'fond', '/fɑnd/'),
+      pair('doubt', '/daʊt/', 'dot', '/dɑt/'),
+      pair('spout', '/spaʊt/', 'spot', '/spɑt/'),
+    ],
+    sentences: [
+      sentence('Shout "Nice shot!"', '/ʃaʊt naɪs ʃɑt/', ['shout', 'shot']),
+      sentence('She found her fond old friend.', '/ʃi faʊnd hɚ fɑnd oʊld frɛnd/', ['found', 'fond']),
+      sentence('I doubt that dot is real.', '/aɪ daʊt ðæt dɑt ɪz ril/', ['doubt', 'dot']),
+      sentence('Spot the spout.', '/spɑt ðə spaʊt/', ['spot', 'spout']),
     ],
   },
   // ---------------------------------------------------------------- consonants
@@ -283,6 +390,147 @@ const RAW_LESSONS = [
       sentence('Save time, shave fast.', '/seɪv taɪm ʃeɪv fæst/', ['save', 'shave']),
       sentence('Sort the short ones.', '/sɔrt ðə ʃɔrt wʌnz/', ['sort', 'short']),
       sentence('It\'s a shame it\'s the same.', '/ɪts ə ʃeɪm ɪts ðə seɪm/', ['shame', 'same']),
+    ],
+  },
+  {
+    id: 'pig-big', group: 'consonant', sounds: ['p', 'b'],
+    hint: '/p/ comes with a puff of air and no voice. /b/ has your voice on from the start. Hold your hand in front of your mouth: you feel the puff only for /p/.',
+    // peach/beach and pear/bear were tried too: the speech model mixed them up more often
+    pairs: [
+      pair('pig', '/pɪɡ/', 'big', '/bɪɡ/'),
+      pair('pat', '/pæt/', 'bat', '/bæt/'),
+      pair('path', '/pæθ/', 'bath', '/bæθ/'),
+    ],
+    sentences: [
+      sentence('The pig got big.', '/ðə pɪɡ ɡɑt bɪɡ/', ['pig', 'big']),
+      sentence('Pat the bat.', '/pæt ðə bæt/', ['pat', 'bat']),
+      sentence('Take the path to the bath.', '/teɪk ðə pæθ tə ðə bæθ/', ['path', 'bath']),
+    ],
+  },
+  {
+    id: 'cold-gold', group: 'consonant', sounds: ['k', 'g'],
+    hint: '/k/ comes with a puff of air and no voice. /g/ is made in the same place, with your voice on and no puff.',
+    // clue/glue, crow/grow and coal/goal were tried too: the speech model mixed them up more often
+    pairs: [
+      pair('cold', '/koʊld/', 'gold', '/ɡoʊld/'),
+      pair('card', '/kɑrd/', 'guard', '/ɡɑrd/'),
+      pair('curl', '/kɝl/', 'girl', '/ɡɝl/'),
+    ],
+    sentences: [
+      sentence('Gold feels cold.', '/ɡoʊld filz koʊld/', ['gold', 'cold']),
+      sentence('The guard has a card.', '/ðə ɡɑrd hæz ə kɑrd/', ['guard', 'card']),
+      sentence('A girl with a curl.', '/ə ɡɝl wɪð ə kɝl/', ['girl', 'curl']),
+    ],
+  },
+  {
+    id: 'fast-past', group: 'consonant', sounds: ['f', 'p'],
+    hint: 'For /f/ your top teeth touch your bottom lip and the air keeps flowing. For /p/ both lips close, then pop open.',
+    // wife/wipe, fair/pair and leaf/leap were tried too: the speech model mixed them up more often
+    pairs: [
+      pair('fast', '/fæst/', 'past', '/pæst/'),
+      pair('fork', '/fɔrk/', 'pork', '/pɔrk/'),
+      pair('four', '/fɔr/', 'pour', '/pɔr/'),
+    ],
+    sentences: [
+      sentence('Go past it fast.', '/ɡoʊ pæst ɪt fæst/', ['past', 'fast']),
+      sentence('Pork? Use a fork.', '/pɔrk juz ə fɔrk/', ['pork', 'fork']),
+      sentence('Pour it four times.', '/pɔr ɪt fɔr taɪmz/', ['pour', 'four']),
+    ],
+  },
+  {
+    id: 'fussy-fuzzy', group: 'consonant', sounds: ['s', 'z'],
+    hint: '/s/ is a hiss with no voice. /z/ is the same with your voice on: a buzz. At the end of a word, the vowel before /z/ is longer: "prize" is longer than "price".',
+    // rice/rise, peace/peas and loose/lose were tried too: the speech model barely hears /s/ vs /z/
+    // at the end of a word, so most pairs here have it at the start or in the middle
+    pairs: [
+      pair('fussy', '/ˈfʌsi/', 'fuzzy', '/ˈfʌzi/'),
+      pair('sip', '/sɪp/', 'zip', '/zɪp/'),
+      pair('Sue', '/su/', 'zoo', '/zu/'),
+      pair('price', '/praɪs/', 'prize', '/praɪz/'),
+    ],
+    sentences: [
+      sentence('Don\'t be fussy about fuzzy socks.', '/doʊnt bi ˈfʌsi əˈbaʊt ˈfʌzi sɑks/', ['fussy', 'fuzzy']),
+      sentence('Sip it, then zip it.', '/sɪp ɪt ðɛn zɪp ɪt/', ['sip', 'zip']),
+      sentence('Sue went to the zoo.', '/su wɛnt tə ðə zu/', ['sue', 'zoo']),
+      sentence('The prize has a price.', '/ðə praɪz hæz ə praɪs/', ['prize', 'price']),
+    ],
+  },
+  {
+    id: 'seizure-caesar', group: 'consonant', sounds: ['ʒ', 'z'],
+    hint: 'Both buzz. /ʒ/ is a buzzing "sh", with round lips and the tongue pulled back. /z/ is a buzzing "s", with spread lips.',
+    // /ʒ/ has very few minimal pairs; beige/bays and rouge/ruse were tried too, but the speech model mixed them up
+    pairs: [
+      pair('seizure', '/ˈsiʒɚ/', 'Caesar', '/ˈsizɚ/'),
+      pair('composure', '/kəmˈpoʊʒɚ/', 'composer', '/kəmˈpoʊzɚ/'),
+    ],
+    sentences: [
+      sentence('Caesar had a seizure.', '/ˈsizɚ hæd ə ˈsiʒɚ/', ['caesar', 'seizure']),
+      sentence('The composer lost his composure.', '/ðə kəmˈpoʊzɚ lɔst hɪz kəmˈpoʊʒɚ/', ['composer', 'composure']),
+    ],
+  },
+  {
+    id: 'jet-yet', group: 'consonant', sounds: ['dʒ', 'j'],
+    hint: 'For /dʒ/ your tongue touches behind your top teeth, then lets go with a buzz. For /j/ it never touches: it glides like a quick "ee".',
+    pairs: [
+      pair('jet', '/dʒɛt/', 'yet', '/jɛt/'),
+      pair('jam', '/dʒæm/', 'yam', '/jæm/'),
+      pair('joke', '/dʒoʊk/', 'yolk', '/joʊk/'),
+      pair('major', '/ˈmeɪdʒɚ/', 'mayor', '/ˈmeɪɚ/'),
+    ],
+    sentences: [
+      sentence('Is the jet here yet?', '/ɪz ðə dʒɛt hɪr jɛt/', ['jet', 'yet']),
+      sentence('Put jam on the yam.', '/pʊt dʒæm ɑn ðə jæm/', ['jam', 'yam']),
+      sentence('The yolk is a joke.', '/ðə joʊk ɪz ə dʒoʊk/', ['yolk', 'joke']),
+      sentence('The major met the mayor.', '/ðə ˈmeɪdʒɚ mɛt ðə ˈmeɪɚ/', ['major', 'mayor']),
+    ],
+  },
+  {
+    id: 'hair-air', group: 'consonant', sounds: ['h', 'no-h'],
+    hint: '/h/ is a breath of air before the vowel, and without it the word changes: "hair" becomes "air". Don\'t drop it, and don\'t add one where there isn\'t one.',
+    // The speech model often misses a soft /h/ inside a sentence, so the word checker is least sure in this lesson.
+    // heat/eat, harm/arm, hold/old and hate/eight were tried too and did worse.
+    pairs: [
+      pair('hair', '/hɛr/', 'air', '/ɛr/'),
+      pair('heart', '/hɑrt/', 'art', '/ɑrt/'),
+      pair('hill', '/hɪl/', 'ill', '/ɪl/'),
+    ],
+    sentences: [
+      sentence('Air dries your hair.', '/ɛr draɪz jɚ hɛr/', ['air', 'hair']),
+      sentence('Art from the heart.', '/ɑrt frəm ðə hɑrt/', ['art', 'heart']),
+      sentence('I got ill on the hill.', '/aɪ ɡɑt ɪl ɑn ðə hɪl/', ['ill', 'hill']),
+    ],
+  },
+  {
+    id: 'gum-gun', group: 'consonant', sounds: ['m', 'n'],
+    hint: 'Listen to the end of the word: for /m/ your lips close. For /n/ they stay open and your tongue touches behind your top teeth.',
+    pairs: [
+      pair('gum', '/ɡʌm/', 'gun', '/ɡʌn/'),
+      pair('dime', '/daɪm/', 'dine', '/daɪn/'),
+      pair('mice', '/maɪs/', 'nice', '/naɪs/'),
+      pair('mail', '/meɪl/', 'nail', '/neɪl/'),
+    ],
+    sentences: [
+      sentence('That\'s gum, not a gun.', '/ðæts ɡʌm nɑt ə ɡʌn/', ['gum', 'gun']),
+      sentence('We can dine for a dime.', '/wi kən daɪn fɚ ə daɪm/', ['dine', 'dime']),
+      sentence('The mice are nice.', '/ðə maɪs ɑr naɪs/', ['mice', 'nice']),
+      sentence('A nail came in the mail.', '/ə neɪl keɪm ɪn ðə meɪl/', ['nail', 'mail']),
+    ],
+  },
+  {
+    id: 'kin-king', group: 'consonant', sounds: ['n', 'ŋ'],
+    hint: 'For /n/ the tip of your tongue touches behind your top teeth. For /ŋ/ the back of your tongue lifts and the tip stays down. Don\'t add a /g/ after it.',
+    // win/wing and gone/gong were tried too: the speech model mixed them up more often
+    pairs: [
+      pair('kin', '/kɪn/', 'king', '/kɪŋ/'),
+      pair('fan', '/fæn/', 'fang', '/fæŋ/'),
+      pair('sinner', '/ˈsɪnɚ/', 'singer', '/ˈsɪŋɚ/'),
+      pair('ban', '/bæn/', 'bang', '/bæŋ/'),
+    ],
+    sentences: [
+      sentence('The king met his kin.', '/ðə kɪŋ mɛt hɪz kɪn/', ['king', 'kin']),
+      sentence('That fang scared the fan.', '/ðæt fæŋ skɛrd ðə fæn/', ['fang', 'fan']),
+      sentence('The singer is a sinner.', '/ðə ˈsɪŋɚ ɪz ə ˈsɪnɚ/', ['singer', 'sinner']),
+      sentence('Ban the bang.', '/bæn ðə bæŋ/', ['ban', 'bang']),
     ],
   },
 ];

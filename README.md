@@ -1,8 +1,11 @@
 # Pronunciation Lab
 
-A practice site for the English sound contrasts learners find hardest: vowel pairs (sheep/ship, bad/bed,
-wet/wait, cap/cup, lock/luck, pool/pull, cool/cull) and consonant pairs (there/dare, thin/tin, think/sink,
-west/vest, berry/very, light/right, wish/witch, sell/shell). Each lesson has several word pairs, each with a short sentence that uses both words close together ("My dad is dead.").
+A practice site for every sound of American English, each paired with a sound learners mix it up with:
+vowel pairs (sheep/ship, bad/bed, wet/wait, cap/cup, lock/luck, pool/pull, cool/cull, caught/coat, work/walk,
+tie/toy, shout/shot, and support/sport for the schwa) and consonant pairs (there/dare, thin/tin, think/sink,
+west/vest, berry/very, light/right, wish/witch, sell/shell, pig/big, cold/gold, fast/past, fussy/fuzzy,
+seizure/Caesar, jet/yet, hair/air, gum/gun, kin/king). Each lesson has a few word pairs, each with a short
+sentence that uses both words close together ("My dad is dead.").
 Students listen to the teacher, record themselves, and get:
 
 - a **match %**
@@ -44,7 +47,8 @@ computer voice from `audio/computer/<id>.wav`. So recordings can be added a less
 
 Add an entry to `RAW_LESSONS` in `js/content.js`:
 
-- `sounds`: the two sounds, e.g. `['θ', 't']`, with mouth tips for each in `SOUNDS`.
+- `sounds`: the two sounds, e.g. `['θ', 't']`, with mouth tips for each in `SOUNDS`. A side that has no sound
+  there (hair/air, support/sport) gets its own entry too, such as `'no-h'`, with an `ipa` label ("no /h/").
 - `pairs`: word pairs made with `pair('three', '/θri/', 'tree', '/tri/')`. The first word of every pair
   has the first sound. Every word appears only once across all lessons (its id is the word in lower case).
 - `sentences`: one for every pair, made with `sentence(text, ipa, [key1, key2])`. The two keys are the two
@@ -99,6 +103,10 @@ voice as the only reference, before the rewording, it was 83%/8% and 77%/13%: sy
 a synthetic teacher.)
 The weakest spots are the b/v pairs, suit/soot, shin/chin, and the sentences for robber/rubber, suit/soot
 and loathe/load. (bolt/volt was swapped for bent/vent after this was measured.)
+The 14 lessons added later so that every sound has one (caught/coat through kin/king) were picked the same way:
+candidate word pairs and sentences were scored with the same 6 voices, with the computer voice as the teacher, and
+the best were kept. Most of their sentences came out right 72-97% of the time. The weakest are hair/air (the model
+often misses a soft /h/ inside a sentence, so only about half come out right), fast/past (61-83%) and cold/gold (69-86%).
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 
