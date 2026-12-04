@@ -98,17 +98,19 @@ Word pairs were picked with these tools: pairs the model can't reliably tell apa
 `eval.mjs` also prints, for every pair, how far apart the model hears the teacher's two words
 (below 1 it is marked WEAK) and how often each pair's verdict was right.
 
-Across the first 15 lessons (116 words, 58 sentences), all recorded by the teacher, with 6 synthetic "student"
-voices and added room noise, the word verdict was right about 82% of the time and confidently wrong about 10%.
-Sentence key words were right about 71% and wrong about 16%. (With the computer voice as the only reference, it
-was 83%/8% and 77%/13%: synthetic students sound more like a synthetic teacher.)
-The weakest spots are the b/v pairs, pool/pull and suit/soot, and the sentences for breathe/breed, robber/rubber,
-loathe/load and body/buddy. In four of the teacher's sentences the model barely hears the two key words apart
-where keys.json places them (bent/vent, shin/chin, den/then, dune/done), so those are worth recording again.
-The 14 lessons added later so that every sound has one (caught/coat through kin/king) were picked the same way:
-candidate word pairs and sentences were scored with the same 6 voices, with the computer voice as the teacher, and
-the best were kept. Most of their sentences came out right 72-97% of the time. The weakest are hair/air (the model
-often misses a soft /h/ inside a sentence, so only about half come out right), fast/past (61-83%) and cold/gold (69-86%).
+Across all 29 lessons (216 words, 108 sentences), all recorded by the teacher, with 6 synthetic "student"
+voices and added room noise, the word verdict was right about 82% of the time and confidently wrong about 9%.
+Sentence key words were right about 72% and wrong about 15%. (For the first 15 lessons with the computer voice as
+the only reference, it was 83%/8% and 77%/13%: synthetic students sound more like a synthetic teacher.)
+The weakest spots are the b/v pairs, pool/pull, suit/soot, curl/girl, fan/fang, four/pour and price/prize (about
+half right), and the sentences for breathe/breed, robber/rubber, loathe/load, body/buddy, curl/girl, hair/air
+(the model often misses a soft /h/ inside a sentence), hill/ill, price/prize and fan/fang.
+In four of the teacher's sentences the model barely hears the two key words apart where keys.json places them
+(bent/vent, shin/chin, den/then, dune/done), so those are worth recording again.
+The 14 lessons added later so that every sound has one (caught/coat through kin/king) were picked by scoring
+candidate word pairs and sentences with the same 6 voices, with the computer voice as the teacher, and keeping the
+best. With the teacher's recordings they score about the same as the first 15 (words 84%/8%, sentence key words
+73%/13%).
 The students here are computer voices; how real students fare hasn't been measured.
 This is a practice aid, not an exam.
 
