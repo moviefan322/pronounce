@@ -2,6 +2,9 @@
 // saves it as keys.json next to them. Run it after replacing the files in audio/:
 //   node tools/keytimes.mjs [audioDir] [--only=s-bet-vet,...]   (default: audio)
 //   --only redoes just those sentences and keeps the rest of keys.json.
+//   --at=s-found-fond:0.3-0.8,0.9-1.4 gives rough times (seconds) for a sentence's two key words, for when
+//   the automatic first guess below is off by more than the search covers, so that a key word's window
+//   lands on a neighbouring word (it then sounds much less like the pair: a low "fit" in the output).
 // The site's own quick estimate (matching the single-word recordings against the
 // sentence) can be a syllable off, e.g. "bed" partly on "is". Here the speech
 // model checks many windows around that estimate for how much they sound like the
@@ -24,6 +27,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const dir = args.find((x) => !x.startsWith('--')) || join(root, 'audio');
 const only = args.find((x) => x.startsWith('--only='))?.slice(7).split(',');
+const at = Object.fromEntries(args.filter((x) => x.startsWith('--at=')).map((x) => {
+  const [id, spans] = x.slice(5).split(':');
+  return [id, spans.split(',').map((span) => span.split('-').map(Number))];
+}));
 const PAD = 0.06;   // the site pads each cut by this much (engine.js), so score the same clip
 const SLACK = 0.3;  // log-probability
 const GAP = 0.02;   // seconds the first key word's window may run into the second's
@@ -48,7 +55,7 @@ for (const l of LESSONS) {
     const a = analyze(x);
     const len = x.length / SR;
     const est = locateWords(a, s.keys.map((k) => words[k]));
-    if (!est) { console.log(`${s.id.padEnd(14)} couldn't find the key words in this recording; skipped`); continue; }
+    if (!est && !at[s.id]) { console.log(`${s.id.padEnd(14)} couldn't find the key words in this recording; skipped`); continue; }
     const memo = new Map();
     // how much the clip sounds like either word of the pair (the vowel doesn't matter here)
     const fit = async (t0, t1) => {
@@ -63,7 +70,7 @@ for (const l of LESSONS) {
     // Every sentence has two key words, the two words of one pair. Both sound like the pair, so
     // each search could settle on the other word ("I bet the vet": "bet" on "vet"). Look for the
     // two together instead: the best pair of windows where the first ends before the second starts.
-    const E = est.map(([f0, f1]) => [frameToSample(a, f0) / SR, (frameToSample(a, f1 - 1) + 400) / SR]);
+    const E = at[s.id] || est.map(([f0, f1]) => [frameToSample(a, f0) / SR, (frameToSample(a, f1 - 1) + 400) / SR]);
     const ok = (t0, t1) => t0 >= 0 && t1 <= len && t1 - t0 >= 0.15 && t1 - t0 <= 1.2;
     const inOrder = (w0, w1) => w0.t1 <= w1.t0 + GAP;
     const cands = [];

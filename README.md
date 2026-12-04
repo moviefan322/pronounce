@@ -40,6 +40,9 @@ computer voice from `audio/computer/<id>.wav`. So recordings can be added a less
      `audio/keys.json` (dropping sentences that are no longer recorded). Without it the site still works, but it places the key words less precisely
      and ignores an outdated `keys.json`.
      It takes about a minute per sentence; `--only=s-bet-vet,s-noon-none` redoes just those sentences.
+     Its first guess at where each key word sits can now and then be too far off for the search to recover
+     (a key word with a much lower "fit" than the rest in its output, sitting on a neighbouring word).
+     Then give rough times in seconds: `--only=s-found-fond --at=s-found-fond:0.3-0.75,0.95-1.4`.
 6. In `js/content.js` increase `audioVersion` by 1, so browsers fetch the new files.
 7. Commit and push. GitHub Pages republishes in a minute or two.
 
